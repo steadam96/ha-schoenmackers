@@ -1,25 +1,35 @@
 # Changelog
 
+## 0.4.3
+
+- Aktualisierung nicht mehr alle 12 Stunden, sondern am ersten Tag jedes Monats um 04:00 Uhr (lokale Home-Assistant-Zeitzone).
+- Kein periodisches Polling durch den DataUpdateCoordinator; der monatliche Lauf wird über einen einmaligen Zeit-Callback geplant.
+- Der letzte erfolgreiche Kalenderexport wird in Home Assistant gespeichert und innerhalb desselben Monats bei Neustarts wiederverwendet.
+- Kalendertermine werden anhand von Abfallart und Abholzeit dedupliziert.
+- Bestehende Event-UIDs bleiben bei unveränderten Terminen erhalten, auch wenn Schönmackers bei einem neuen Export andere UIDs liefert.
+- Änderungen, Neuzugänge und entfallene Termine werden protokolliert.
+- Unveränderte Daten lösen keine unnötigen Entity-State-Updates aus.
+- Bei fehlgeschlagenem Monatsabgleich bleiben die zuletzt erfolgreich geladenen Termine verfügbar.
+
 ## 0.4.2
 
 - Erkennt den in Home Assistant beobachteten HTTP-403 beim Abfall.IO-Bootstrap.
-- Nutzt in diesem Fall den tatsächlichen Schönmackers-Widget-Endpunkt (`wurl`), der im Browser-HAR beim erfolgreichen `init`-POST bestätigt wurde.
+- Nutzt in diesem Fall den tatsächlichen Schönmackers-Widget-Endpunkt, der im Browser-HAR beim erfolgreichen init-POST bestätigt wurde.
 - Ergänzt den im HAR beobachteten Browser-User-Agent für API-Aufrufe.
 - Dynamische Widget-Erkennung bleibt bevorzugt; Fallback wird nur genutzt, wenn der Bootstrap blockiert oder unvollständig ist.
 
 ## 0.4.1
 
-- API-Anfragen verwenden jetzt den in der Browser-Aufzeichnung bestätigten Referer `https://www.schoenmackers.de/` statt der Unterseite `/rund-um-service/muellalarm/`.
-- Der Abruf der Widget-Einbettung bleibt dynamisch; keine Gemeinde- oder Adress-IDs werden fest codiert.
+- API-Anfragen verwenden den im Browser bestätigten Referer https://www.schoenmackers.de/.
+- Keine Gemeinde- oder Adress-IDs werden fest codiert.
 
 ## 0.4.0
 
 - Abfall.IO-Widget-Aufbau und AJAX-Ablauf aus einer vollständigen Schönmackers-HAR-Aufzeichnung abgeleitet.
 - Gemeindeauswahl dynamisch aus dem geladenen Widget-Formular.
 - Mehrstufige Auswahl von Ortsteil, Straße/Abfuhrbezirk und Hausnummer.
-- Formularstatus (`f_posts_json[]`) wird zwischen den AJAX-Schritten mitgeführt.
-- Fraktionen/Abfallarten werden über `auswahl_fraktionen_set` übernommen.
-- ICS-Datei wird mit `export_ics` als `text/calendar` geladen.
+- Formularstatus wird zwischen den AJAX-Schritten mitgeführt.
+- ICS-Datei wird mit export_ics als text/calendar geladen.
 - Alle vom Widget angebotenen Kalenderjahre werden importiert.
 
 ## 0.3.0

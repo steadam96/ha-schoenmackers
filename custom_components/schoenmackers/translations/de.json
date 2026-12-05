@@ -1,0 +1,45 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Gemeinde auswählen",
+        "description": "Wähle die Stadt oder Gemeinde aus der offiziellen Schönmackers-Auswahlliste.",
+        "data": {
+          "municipality_id": "Stadt/Gemeinde"
+        }
+      },
+      "district": {
+        "title": "Ortsteil auswählen",
+        "description": "Die Ortsteile werden dynamisch für die gewählte Gemeinde geladen.",
+        "data": {
+          "district_id": "Stadt-/Ortsteil"
+        }
+      },
+      "street": {
+        "title": "Straße auswählen",
+        "description": "Wähle die Straße bzw. den Abfuhrbezirk aus.",
+        "data": {
+          "street_id": "Straße/Abfuhrbezirk"
+        }
+      },
+      "house_number": {
+        "title": "Hausnummer auswählen",
+        "description": "Schönmackers benötigt diese vier Angaben, um den ICS-Kalender zu erzeugen. Danach werden alle verfügbaren Kalenderjahre importiert.",
+        "data": {
+          "house_number_id": "Hausnummer"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Die Schönmackers-/Abfall.IO-Auswahlliste ist derzeit nicht erreichbar.",
+      "calendar_unavailable": "Der ICS-Kalender konnte für diese Auswahl nicht erzeugt werden. Details stehen im Home-Assistant-Protokoll.",
+      "invalid_selection": "Diese Auswahl ist nicht mehr verfügbar. Bitte öffne die Auswahlliste erneut.",
+      "no_events": "Der Kalender enthält keine Abholtermine."
+    },
+    "abort": {
+      "already_configured": "Diese Adresse ist bereits eingerichtet.",
+      "cannot_connect": "Die Schönmackers-/Abfall.IO-Auswahlliste ist derzeit nicht erreichbar.",
+      "no_options": "Für diesen Schritt wurden keine Auswahlmöglichkeiten von Schönmackers zurückgegeben."
+    }
+  }
+}

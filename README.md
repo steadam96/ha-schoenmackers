@@ -1,6 +1,7 @@
 # Schönmackers Abfallkalender für Home Assistant
 
-**Version 0.4.2 – erste erfolgreiche Live-Validierung in Alpen**
+**Version 0.4.2 – erste erfolgreiche Live-Validierung in Alpen, mehrere andere gemeinden und bereiche manuell überprüft**
+Mit KI erstellt
 
 Custom Integration für Home Assistant zum automatischen Abruf des offiziellen Schönmackers-Abfallkalenders.
 

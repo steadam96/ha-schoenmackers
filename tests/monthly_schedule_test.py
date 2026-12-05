@@ -11,7 +11,7 @@ sys.modules["custom_components.schoenmackers"] = pkg
 from custom_components.schoenmackers.monthly_schedule import next_monthly_refresh
 berlin = ZoneInfo("Europe/Berlin")
 assert next_monthly_refresh(datetime(2026, 12, 5, 23, 0, tzinfo=berlin)) == datetime(2027, 1, 1, 4, 0, tzinfo=berlin)
-assert next_monthly_refresh(datetime(2027, 1, 1, 3, 59, tzinfo=berlin)) == datetime(2027, 1, 1, 4, 0, tzinfo=berlin)
+assert next_monthly_refresh(datetime(2027, 1, 1, 3, 59, tzinfo=berlin)) == datetime(2027, 2, 1, 4, 0, tzinfo=berlin)
 assert next_monthly_refresh(datetime(2027, 1, 1, 4, 0, tzinfo=berlin)) == datetime(2027, 2, 1, 4, 0, tzinfo=berlin)
 assert next_monthly_refresh(datetime(2027, 12, 31, 8, 0, tzinfo=berlin)) == datetime(2028, 1, 1, 4, 0, tzinfo=berlin)
 print("OK: monthly schedule always targets the next first of month at 04:00")

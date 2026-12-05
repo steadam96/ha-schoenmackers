@@ -1,7 +1,5 @@
 """Constants for the Schönmackers integration."""
 
-from datetime import timedelta
-
 DOMAIN = "schoenmackers"
 PLATFORMS = ["calendar", "sensor"]
 
@@ -16,12 +14,9 @@ CONF_STREET = "street"
 CONF_HOUSE_NUMBER = "house_number"
 
 DEFAULT_NAME = "Schönmackers"
-DEFAULT_SCAN_INTERVAL = timedelta(hours=12)
 ICS_LANDING_PAGE = "https://www.schoenmackers.de/rund-um-service/muellalarm/"
 CALENDAR_INDEX_PAGE = "https://www.schoenmackers.de/rund-um-service-abfallkalender-2/"
 
-# Fallback list copied from the municipality list published on Schönmackers' ICS page.
-# The integration still tries to read the live form/list first.
 FALLBACK_MUNICIPALITIES = [
     "Aldenhoven", "Alpen", "Bad Münstereifel", "Bedburg-Hau", "Blankenheim",
     "Brüggen", "Dahlem", "Dinslaken", "Emmerich", "Erkelenz", "Euskirchen",
@@ -35,7 +30,6 @@ FALLBACK_MUNICIPALITIES = [
     "Wegberg", "Weilerswist", "Wesel", "Xanten", "Zülpich",
 ]
 
-# Keep the keys stable for entity IDs; patterns are intentionally tolerant of spelling variants.
 WASTE_TYPES = {
     "restmuell": {
         "name": "Restmüll",

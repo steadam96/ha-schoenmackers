@@ -118,6 +118,7 @@ class SchoenmackersWasteCard extends HTMLElement {
       const presentation = WASTE_PRESENTATION[key];
       pickups.push({
         key,
+        municipality: attributes.municipality || "",
         label: attributes.waste_type || presentation.label,
         icon: attributes.icon || presentation.icon,
         color: attributes.color || presentation.color,

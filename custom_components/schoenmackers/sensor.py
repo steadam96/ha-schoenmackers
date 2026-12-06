@@ -68,7 +68,13 @@ class SchoenmackersWasteSensor(CoordinatorEntity, SensorEntity):
     @property
     def extra_state_attributes(self):
         events = self._upcoming
-        attrs = {"municipality": self.coordinator.municipality, "waste_type": self.definition["name"]}
+        attrs = {
+            "municipality": self.coordinator.municipality,
+            "waste_type": self.definition["name"],
+            "waste_key": self.waste_key,
+            "icon": self.definition["icon"],
+            "color": self.definition["color"],
+        }
         if events:
             first = _event_date(events[0].start)
             today = datetime.now(ZoneInfo(self.coordinator.hass.config.time_zone)).date()

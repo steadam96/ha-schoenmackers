@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0
+
+- Einheitliche MDI-Symbole und feste Farben für alle erkannten Müllarten.
+- Sensoren stellen `waste_key`, `icon` und `color` als Attribute bereit.
+- Neue optionale Lovelace-Karte mit kompakter Gruppierung der Abholtage.
+- Mehrere Müllarten am gleichen Tag werden in einer Zeile dargestellt.
+- Karte erkennt die Schönmackers-Sensoren automatisch und kann optional auf eine Gemeinde oder Entity-Liste eingeschränkt werden.
+- Die Custom Card wird in dieser Version separat nach `/config/www` kopiert; HACS-Frontend-Verteilung folgt später.
+
 ## 0.4.3
 
 - Aktualisierung nicht mehr alle 12 Stunden, sondern am ersten Tag jedes Monats um 04:00 Uhr (lokale Home-Assistant-Zeitzone).

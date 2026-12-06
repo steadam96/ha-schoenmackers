@@ -22,7 +22,7 @@ jobs:
         run: python -m pip install --upgrade aiohttp pypdf pdfplumber reportlab
       - name: Compile integration
         run: python -m compileall -q custom_components/schoenmackers
-      - name: Run smoke and regression tests
+      - name: Check Lovelace card JavaScript\n        run: node --check lovelace/schoenmackers-waste-card.js\n      - name: Run smoke and regression tests
         shell: bash
         run: |
           set -euo pipefail

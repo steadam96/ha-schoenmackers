@@ -99,7 +99,7 @@ class SchoenmackersWasteCard extends HTMLElement {
       ? new Set(this._config.entity_ids)
       : null;
     const wantedMunicipality = this._config.municipality.trim().toLocaleLowerCase("de-DE");
-    const pickups = [];
+    const pickupsByType = new Map();
 
     for (const state of Object.values(this._hass.states)) {
       if (!state.entity_id.startsWith("sensor.")) continue;
@@ -116,7 +116,7 @@ class SchoenmackersWasteCard extends HTMLElement {
       if (days < 0) continue;
 
       const presentation = WASTE_PRESENTATION[key];
-      pickups.push({
+      const pickup = {
         key,
         municipality: attributes.municipality || "",
         label: attributes.waste_type || presentation.label,
@@ -124,8 +124,12 @@ class SchoenmackersWasteCard extends HTMLElement {
         color: attributes.color || presentation.color,
         date: pickupDate,
         days,
-      });
+      };
+      const uniqueKey = `${pickup.municipality.toLocaleLowerCase("de-DE")}:${key}`;
+      const existing = pickupsByType.get(uniqueKey);
+      if (!existing || pickup.date < existing.date) pickupsByType.set(uniqueKey, pickup);
     }
+    const pickups = [...pickupsByType.values()];
     return pickups.sort((a, b) => a.date - b.date || a.label.localeCompare(b.label, "de"));
   }
 
@@ -277,7 +281,7 @@ class SchoenmackersWasteCard extends HTMLElement {
     headingText.append(title, subtitle);
     const count = document.createElement("span");
     count.className = "count";
-    count.textContent = `${pickups.length} ${pickups.length === 1 ? "Abholung" : "Abholungen"}`;
+    count.textContent = `${allDays.length} ${allDays.length === 1 ? "Abholtag" : "Abholtage"}`;
     heading.append(headingText, count);
     card.append(heading);
 

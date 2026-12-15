@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.3
+
+### HACS- und Home-Assistant-Metadaten
+
+- Ergänzt die Integrationskategorie `local_services` und die Länderangabe `DE` für den HACS-Katalog.
+- Ergänzt das Home-Assistant-Brand-Icon direkt in der Integration.
+- Deklariert das Config-Entry-only-Schema und korrigiert die Manifest-Reihenfolge für Hassfest.
+
 ## 0.5.2
 
 ### Korrigiert

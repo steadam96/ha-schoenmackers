@@ -1,6 +1,6 @@
 # Schönmackers Abfallkalender für Home Assistant
 
-**Version 0.5.2 – Erinnerungen und Sensoren verbessert**
+**Version 0.5.3 – HACS-Vorbereitung und Metadaten**
 
 Custom Integration für Home Assistant zum automatischen Abruf des offiziellen Schönmackers-Abfallkalenders.
 
@@ -149,15 +149,20 @@ Das ICS-Formular verwendet einen mehrstufigen Auswahlprozess über das Abfall.IO
 
 ## Kompatibilität und Teststatus
 
-- Entwickelt für Home Assistant Core 2026.11.x
-- Der Live-Test der Einrichtung, der Entitäten und der Kalenderbefüllung (bis 0.5.0) war in einer Gemeinde erfolgreich (Home Assistant Core 2026.11.x)
-- Weitere Schönmackers-Gemeinden müssen noch separat validiert werden
-- Parser-, Änderungs- und Regressionstests liegen im Verzeichnis `tests/`
-- Die Erinnerungen (inklusive Zustell-Retry in 0.5.2), die tägliche Aktualisierung und die neuen Entitäten (0.5.1/0.5.2) sind bisher nur offline gegen Home-Assistant-Attrappen getestet; ein Live-Test der neuen Funktionen steht noch aus
+- Entwickelt und live getestet mit Home Assistant Core 2026.11.x
+- Einrichtung, Kalenderabruf und Entitäten wurden in einer Gemeinde erfolgreich geprüft.
+- Die Binary-Sensoren für „Abholung heute“ und „Abholung morgen“ wurden im Livebetrieb geprüft.
+- Die Erinnerungszustellung aus Version 0.5.2 wurde live mit mehreren Companion-App-Zielen getestet: fehlgeschlagene Zustellungen werden erneut versucht, bereits erfolgreich benachrichtigte Geräte erhalten keine Duplikate, und der Zustellstatus bleibt auch nach einem Home-Assistant-Neustart erhalten.
+- Parser-, Änderungs- und Regressionstests liegen im Verzeichnis `tests/`; die automatisierten Integrationstests laufen über GitHub Actions.
+- Weitere Schönmackers-Gemeinden sowie die PDF-Rückfallquelle müssen noch separat validiert werden.
 
 ## HACS
 
-Das Repository ist als HACS-Custom-Repository vom Typ **Integration** vorbereitet. Bis zur Aufnahme in den offiziellen HACS-Store kann es über **HACS → ⋮ → Benutzerdefinierte Repositories** hinzugefügt werden.
+Das Repository ist als HACS-Custom-Repository vom Typ **Integration** vorbereitet. Bis zur Aufnahme in den offiziellen HACS-Store kannst du es so hinzufügen:
+
+1. **HACS → ⋮ → Benutzerdefinierte Repositories** öffnen.
+2. `https://github.com/steadam96/ha-schoenmackers` eintragen.
+3. Als Kategorie **Integration** auswählen und hinzufügen.
 
 ## Hinweise
 

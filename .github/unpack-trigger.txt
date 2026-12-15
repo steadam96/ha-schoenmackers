@@ -1,1 +1,0 @@
-Run the corrected 0.5.2 archive extraction.

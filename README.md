@@ -1,6 +1,6 @@
 # Schönmackers Abfallkalender für Home Assistant
 
-**Version 0.5.3 – HACS-Vorbereitung und Metadaten**
+**Version 0.5.4 – HACS-Veröffentlichungsvorbereitung**
 
 Custom Integration für Home Assistant zum automatischen Abruf des offiziellen Schönmackers-Abfallkalenders.
 

@@ -6,15 +6,18 @@ import logging
 from pathlib import Path
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.typing import ConfigType
 
-from .const import CARD_URL, PLATFORMS, VERSION
+from .const import CARD_URL, DOMAIN, PLATFORMS, VERSION
 from .coordinator import SchoenmackersConfigEntry, SchoenmackersCoordinator
 from .reminder_manager import ReminderManager
 
 _LOGGER = logging.getLogger(__name__)
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:

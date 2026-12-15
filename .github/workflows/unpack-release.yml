@@ -25,9 +25,8 @@ jobs:
           mkdir -p /tmp/release-052
           unzip -q ha-schoenmackers-0.5.2.zip -d /tmp/release-052
           test -d /tmp/release-052/ha-schoenmackers-main
-          rsync -a --delete --exclude='.git' /tmp/release-052/ha-schoenmackers-main/ ./
+          rsync -a --delete --exclude='.git' --exclude='.github/' /tmp/release-052/ha-schoenmackers-main/ ./
           rm -f ha-schoenmackers-0.5.2.zip
-          rm -f .github/unpack-trigger.txt .github/workflows/unpack-release.yml
       - name: Commit extracted source
         run: |
           git config user.name "github-actions[bot]"

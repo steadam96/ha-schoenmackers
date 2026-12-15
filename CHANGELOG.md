@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.4
+
+### HACS-Veröffentlichung
+
+- Die HACS-GitHub-Action prüft jetzt auch die Brand-Dateien; die bisherige Ausnahme `ignore: brands` wurde entfernt.
+- Wartungsrelease zur vollständigen HACS-Katalogvalidierung. Keine Änderungen an Kalender-, Sensor- oder Erinnerungslogik.
+
 ## 0.5.3
 
 ### HACS- und Home-Assistant-Metadaten

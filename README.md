@@ -1,6 +1,6 @@
 # Schönmackers Abfallkalender für Home Assistant
 
-**Version 0.5.0 – Farbsymbole und optionale Lovelace-Karte**
+**Version 0.5.2 – Erinnerungen und Sensoren verbessert**
 
 Custom Integration für Home Assistant zum automatischen Abruf des offiziellen Schönmackers-Abfallkalenders.
 
@@ -17,7 +17,10 @@ Custom Integration für Home Assistant zum automatischen Abruf des offiziellen S
 - Doppelte Termine werden anhand der Abfallart und des Abholdatums/-zeitpunkts zusammengeführt
 - Kalenderdaten werden persistent zwischengespeichert, damit Neustarts keine unnötigen Downloads auslösen
 - Bei fehlgeschlagenem Abruf bleiben die zuletzt gültigen Termine aktiv
-- Optionale, kompakte Lovelace-Karte
+- Erinnerungen am Vortag und/oder am Abholtag, mit frei wählbaren Uhrzeiten und Müllarten
+- Übersichtssensor „Nächste Abholung“ sowie „Abholung heute“ / „Abholung morgen“
+- Diagnose-Sensoren zu Datenquelle und letztem Abgleich
+- Optionale, kompakte Lovelace-Karte (wird von der Integration selbst bereitgestellt)
 
 ## Farben und Symbole
 
@@ -34,56 +37,97 @@ Custom Integration für Home Assistant zum automatischen Abruf des offiziellen S
 
 Die Farben und Symbole werden auch als Sensorattribute `color`, `icon` und `waste_key` bereitgestellt. So können eigene Dashboards und Karten sie ebenfalls verwenden. Die Standardfarben der Home-Assistant-Karten können weiterhin vom jeweiligen Dashboard-Theme bestimmt werden; die mitgelieferte Schönmackers-Karte verwendet die festgelegte Palette.
 
-## Optionale Lovelace-Karte
+## Entitäten
 
-Die Integration und ihre Sensoren funktionieren vollständig ohne die Custom Card. Die Karte ist eine zusätzliche, kompakte Übersicht: Abholtage werden gruppiert, und mehrere Müllarten am selben Tag erscheinen gemeinsam in einer Zeile.
+Pro eingerichteter Adresse legt die Integration ein eigenes Gerät an („Schönmackers Gemeinde – Straße Nr.“) mit:
 
-### Manuelle Installation der Karte
+| Entität | Beschreibung |
+|---|---|
+| Kalender *Abfallkalender* | Alle Abholtermine |
+| Sensor *Nächste Abholung* | Datum des nächsten Abholtags. Attribute: `days_until`, `summary`, `waste_names`, `waste_keys`, `icons`, `colors` und `upcoming` (die nächsten 14 Abholtage mit allen Müllarten) |
+| Sensoren je Müllart | Nächster Termin der Müllart (nur für Müllarten, die im Kalender vorkommen) |
+| Binary-Sensoren *Abholung heute* / *Abholung morgen* | An, wenn heute bzw. morgen etwas abgeholt wird; Attribut `summary` |
+| Schaltfläche *Test-Erinnerung senden* | Schickt den nächsten Termin an alle konfigurierten Erinnerungsziele |
+| Diagnose: *Letzter Abgleich*, *Datenquelle* | Zeitpunkt der letzten Prüfung; Quelle `ICS` oder `PDF` mit Anzahl Terminen und letztem Fehler |
 
-Die Karte liegt im Repository unter `lovelace/schoenmackers-waste-card.js`.
+Alle datumsabhängigen Werte werden täglich um 00:00:05 Uhr neu berechnet, ohne Netzzugriff.
 
-1. Erstelle in Home Assistant das Verzeichnis `/config/www`, falls es noch nicht existiert.
-2. Kopiere `schoenmackers-waste-card.js` aus dem Repository nach `/config/www/schoenmackers-waste-card.js`.
-3. Öffne **Einstellungen → Dashboards → Ressourcen** und füge hinzu:
-   - URL: `/local/schoenmackers-waste-card.js`
-   - Ressourcentyp: **JavaScript-Modul**
-4. Lade das Dashboard neu.
+Beispiel für eine Markdown-Karte:
 
-### Kartenkonfiguration
+```yaml
+type: markdown
+content: >
+  {% set s = 'sensor.schoenmackers_musterstadt_musterstr_1_naechste_abholung' %}
+  **{{ state_attr(s, 'summary') }}** – in {{ state_attr(s, 'days_until') }} Tagen
+```
+
+## Erinnerungen
+
+Unter **Einstellungen → Geräte & Dienste → Schönmackers → Konfigurieren** lassen sich zwei unabhängige Erinnerungen einschalten:
+
+- **Am Vortag** zu einer frei wählbaren Uhrzeit (Standardvorschlag 18:00) – „Morgen wird abgeholt: Restmüll und Papier.“
+- **Am Abholtag** zu einer frei wählbaren Uhrzeit (Standardvorschlag 07:00) – „Heute wird abgeholt: …“
+
+Außerdem wählbar:
+
+- **Müllarten:** nur für ausgewählte Müllarten erinnern (leer = alle).
+- **Benachrichtigungsdienste:** klassische `notify.*`-Dienste, z. B. die Companion-App (`notify.mobile_app_…`).
+- **Benachrichtigungs-Entitäten:** `notify`-Entitäten (Dienst `notify.send_message`).
+- **Persistente Benachrichtigung** in der Home-Assistant-Oberfläche.
+
+Mehrere Müllarten am selben Tag werden zu einer Nachricht zusammengefasst. Jede Erinnerung wird pro Abholtag nur einmal vollständig zugestellt, auch nach einem Neustart. Fehlgeschlagene Ziele werden alle fünf Minuten erneut versucht (maximal zwei Stunden); bereits erfolgreiche Ziele werden dabei übersprungen. Teilzustellungen werden gespeichert. Fällt eine Erinnerung in einen Neustart von Home Assistant, wird sie bis zu zwei Stunden danach nachgeholt. Mit der Schaltfläche *Test-Erinnerung senden* kannst du die Ziele ausprobieren.
+
+### Ereignis für eigene Automationen
+
+Nach erfolgreicher Zustellung an alle konfigurierten Ziele löst die Erinnerung zusätzlich das Ereignis `schoenmackers_reminder` aus. Sind keine Benachrichtigungsziele konfiguriert, dient das Ereignis selbst als Ausgabekanal:
+
+```yaml
+trigger:
+  - platform: event
+    event_type: schoenmackers_reminder
+condition:
+  - "{{ not trigger.event.data.test }}"
+action:
+  - action: tts.speak
+    data:
+      message: "{{ trigger.event.data.message }}"
+    target:
+      entity_id: tts.home_assistant_cloud
+```
+
+Ereignisdaten: `message`, `title`, `date`, `waste_keys`, `waste_names`, `reminder` (`eve`, `day` oder `test`), `test`, `municipality`, `address`, `entry_id`.
+
+## Lovelace-Karte
+
+Die Karte wird seit 0.5.1 von der Integration selbst ausgeliefert; es muss nichts mehr nach `/config/www` kopiert werden. Nach dem Update das Dashboard neu laden (ggf. Browser-Cache leeren). Die Karte lässt sich im Dashboard-Editor über **Karte hinzufügen → Schönmackers Müllkalender** einfügen und hat einen Editor.
 
 ```yaml
 type: custom:schoenmackers-waste-card
 title: Müllkalender
-municipality: Alpen
 max_dates: 5
 ```
 
 - `title`: Überschrift der Karte.
-- `municipality`: optionale Filterung auf eine Gemeinde. Ohne Angabe werden passende Sensoren aller eingerichteten Gemeinden gefunden.
+- `entity`: optional der Sensor *Nächste Abholung* einer bestimmten Adresse. Ohne Angabe werden alle Adressen gefunden.
+- `municipality`: optionale Filterung auf eine Gemeinde.
 - `max_dates`: Anzahl der angezeigten Abholtage (1 bis 14, Standard 5).
-- `entity_ids`: optional eine Liste der Sensor-Entity-IDs, die angezeigt werden sollen.
 
-Beispiel mit selbst ausgewählten Sensoren:
-
-```yaml
-type: custom:schoenmackers-waste-card
-title: Unsere Müllabfuhr
-entity_ids:
-  - sensor.schoenmackers_bio
-  - sensor.schoenmackers_papier
-  - sensor.schoenmackers_restmuell
-max_dates: 4
-```
-
-Die Entity-IDs im Beispiel müssen gegebenenfalls an die von Home Assistant tatsächlich vergebenen IDs angepasst werden.
-
-**Hinweis:** Die Lovelace-Datei wird in Version 0.5.0 noch separat manuell nach `/config/www` kopiert. Sie wird nicht automatisch mit der HACS-Installation der Integration installiert.
+**Hinweis für Updates:** Wer die Datei bereits manuell nach `/config/www` kopiert und als Ressource eingetragen hat, kann den Eintrag entfernen. Beides gleichzeitig verursacht keine Fehler, die alte Kopie wird aber nicht mehr aktualisiert.
 
 ## Aktualisierungsverhalten
 
 Beim erstmaligen Einrichten wird der Kalender geladen. Danach erfolgt die Prüfung am **ersten Tag jedes Monats um 04:00 Uhr**.
 
-Der zuletzt erfolgreich geladene Kalender und der Zeitpunkt der Prüfung werden lokal gespeichert. Beim Neustart von Home Assistant innerhalb desselben Monats wird dieser Cache verwendet, statt Schönmackers erneut abzufragen.
+Der zuletzt erfolgreich geladene Kalender und der Zeitpunkt der Prüfung werden lokal gespeichert. Beim Neustart von Home Assistant innerhalb desselben Monats wird dieser Cache verwendet, statt Schönmackers erneut abzufragen. Ist Schönmackers nach einem Neustart in einem neuen Monat nicht erreichbar, bleibt der ältere Cache aktiv und der Abruf wird alle drei Stunden wiederholt.
+
+Unabhängig davon werden alle datumsabhängigen Entitäten täglich um 00:00:05 Uhr neu berechnet (ohne Netzzugriff).
+
+**PDF-Rückfall:** Ist der ICS-Export nicht verfügbar, wird ersatzweise das Jahres-PDF der Gemeinde ausgewertet. Die PDFs werden für jede Gemeinde automatisch auf den Schönmackers-Kalenderseiten gefunden (aktuelles und nächstes Jahr, Umlaute wie in `Brueggen` und Mehrwort-Namen wie `Bedburg-Hau` werden berücksichtigt; nur Downloads von `schoenmackers.de` über https). Wichtige Grenzen:
+
+- Das PDF berücksichtigt Straße und Hausnummer nicht; manche Gemeinden haben Bezirke. Der Diagnose-Sensor *Datenquelle* zeigt dann `PDF` mit `address_specific: false`, und im Log steht eine Warnung.
+- Veröffentlicht eine Gemeinde mehrere PDFs (z. B. je Bezirk) und lässt sich deine Auswahl nicht eindeutig zuordnen, wird bewusst keines verwendet, statt zu raten.
+- Dateien mit `_LVP` im Namen enthalten nur die Gelbe Tonne/Sack. Das PDF wird dann verwendet, aber der Sensor *Datenquelle* weist im Attribut `notes` darauf hin, dass die übrigen Müllarten fehlen.
+- Ob ein PDF ausgewertet werden kann, hängt vom Layout ab. Nicht lesbare PDFs führen zu einer klaren Fehlermeldung im Log.
 
 Schönmackers stellt keinen inkrementellen Änderungs-Endpunkt bereit. Deshalb muss die Integration bei der monatlichen Prüfung den aktuellen ICS-Export erneut herunterladen und vergleichen. Das bedeutet jedoch nicht, dass Termine in Home Assistant erneut als neue Termine angelegt werden: Die Kalenderentität ist schreibgeschützt, bestehende Event-UIDs werden stabil gehalten und nur tatsächlich geänderte Daten werden an die Entitäten weitergegeben.
 
@@ -106,9 +150,10 @@ Das ICS-Formular verwendet einen mehrstufigen Auswahlprozess über das Abfall.IO
 ## Kompatibilität und Teststatus
 
 - Entwickelt für Home Assistant Core 2026.11.x
-- Live-Test der Einrichtung, Entitäten und Kalenderbefüllung erfolgreich mit Gemeinde Alpen (Home Assistant Core 2026.11.3)
+- Der Live-Test der Einrichtung, der Entitäten und der Kalenderbefüllung (bis 0.5.0) war in einer Gemeinde erfolgreich (Home Assistant Core 2026.11.x)
 - Weitere Schönmackers-Gemeinden müssen noch separat validiert werden
 - Parser-, Änderungs- und Regressionstests liegen im Verzeichnis `tests/`
+- Die Erinnerungen (inklusive Zustell-Retry in 0.5.2), die tägliche Aktualisierung und die neuen Entitäten (0.5.1/0.5.2) sind bisher nur offline gegen Home-Assistant-Attrappen getestet; ein Live-Test der neuen Funktionen steht noch aus
 
 ## HACS
 

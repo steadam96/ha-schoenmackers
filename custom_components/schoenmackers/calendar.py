@@ -3,45 +3,42 @@
 from __future__ import annotations
 
 from datetime import date, datetime, time
-from zoneinfo import ZoneInfo
 
 from homeassistant.components.calendar import CalendarEntity, CalendarEvent
-from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN
-from .coordinator import SchoenmackersCoordinator
+from .coordinator import SchoenmackersConfigEntry, SchoenmackersCoordinator
+from .entity import SchoenmackersEntity
 
 
 def _calendar_value(value: date | datetime) -> date | datetime:
     return value
 
 
-async def async_setup_entry(hass, entry, async_add_entities) -> None:
-    coordinator: SchoenmackersCoordinator = hass.data[DOMAIN][entry.entry_id]
+PARALLEL_UPDATES = 0
+
+async def async_setup_entry(
+    hass: HomeAssistant, entry: SchoenmackersConfigEntry, async_add_entities: AddEntitiesCallback
+) -> None:
+    coordinator = entry.runtime_data
     async_add_entities([SchoenmackersCalendar(coordinator)])
 
 
-class SchoenmackersCalendar(CoordinatorEntity, CalendarEntity):
+class SchoenmackersCalendar(SchoenmackersEntity, CalendarEntity):
     """Expose all waste collection events as a Home Assistant calendar."""
 
-    _attr_has_entity_name = True
     _attr_name = "Abfallkalender"
     _attr_icon = "mdi:calendar-month"
 
     def __init__(self, coordinator: SchoenmackersCoordinator) -> None:
         super().__init__(coordinator)
         self._attr_unique_id = f"{coordinator.unique_suffix}_calendar"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, coordinator.municipality.casefold())},
-            name=f"Schönmackers {coordinator.municipality}",
-            manufacturer="Schönmackers Umweltdienste",
-            configuration_url="https://www.schoenmackers.de/rund-um-service/muellalarm/",
-        )
 
     @property
     def event(self) -> CalendarEvent | None:
-        now = datetime.now(ZoneInfo(self.coordinator.hass.config.time_zone))
+        now = dt_util.now()
         upcoming = []
         for item in self.coordinator.data or []:
             start = item.start if isinstance(item.start, datetime) else datetime.combine(item.start, time.min, tzinfo=now.tzinfo)

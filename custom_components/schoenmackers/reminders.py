@@ -1,0 +1,153 @@
+"""Reminder settings and message logic (pure, no Home Assistant imports)."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
+
+from .const import (
+    CONF_NOTIFY_ENTITIES,
+    CONF_NOTIFY_PERSISTENT,
+    CONF_NOTIFY_SERVICES,
+    CONF_REMINDER_DAY_ENABLED,
+    CONF_REMINDER_DAY_TIME,
+    CONF_REMINDER_EVE_ENABLED,
+    CONF_REMINDER_EVE_TIME,
+    CONF_REMINDER_WASTE_TYPES,
+    DEFAULT_DAY_TIME,
+    DEFAULT_EVE_TIME,
+)
+from .schedule import PickupItem, join_names
+
+CATCH_UP_GRACE = timedelta(hours=2)
+_SENT_RETENTION_DAYS = 7
+
+
+@dataclass(frozen=True, slots=True)
+class Reminder:
+    """One reminder: ``days_before`` days ahead of the pickup, at ``at``."""
+
+    key: str
+    days_before: int
+    at: time
+
+
+@dataclass(frozen=True, slots=True)
+class ReminderSettings:
+    reminders: tuple[Reminder, ...]
+    waste_types: frozenset[str] | None
+    notify_services: tuple[str, ...]
+    notify_entities: tuple[str, ...]
+    persistent: bool
+
+    @property
+    def has_targets(self) -> bool:
+        return bool(self.notify_services or self.notify_entities or self.persistent)
+
+
+def parse_time(value: object, default: str) -> time:
+    """Parse 'HH:MM[:SS]' from the time selector, falling back to the default."""
+    for candidate in (value, default):
+        if isinstance(candidate, time):
+            return candidate.replace(microsecond=0, tzinfo=None)
+        if isinstance(candidate, str):
+            try:
+                return time.fromisoformat(candidate).replace(microsecond=0, tzinfo=None)
+            except ValueError:
+                continue
+    return time(18, 0)
+
+
+def parse_settings(options: Mapping[str, object]) -> ReminderSettings:
+    """Build settings from config entry options (missing keys = disabled)."""
+    reminders: list[Reminder] = []
+    if options.get(CONF_REMINDER_EVE_ENABLED):
+        reminders.append(
+            Reminder("eve", 1, parse_time(options.get(CONF_REMINDER_EVE_TIME), DEFAULT_EVE_TIME))
+        )
+    if options.get(CONF_REMINDER_DAY_ENABLED):
+        reminders.append(
+            Reminder("day", 0, parse_time(options.get(CONF_REMINDER_DAY_TIME), DEFAULT_DAY_TIME))
+        )
+
+    selected = options.get(CONF_REMINDER_WASTE_TYPES)
+    waste_types = frozenset(str(item) for item in selected) if selected else None
+
+    return ReminderSettings(
+        reminders=tuple(reminders),
+        waste_types=waste_types,
+        notify_services=tuple(str(item) for item in options.get(CONF_NOTIFY_SERVICES) or ()),
+        notify_entities=tuple(str(item) for item in options.get(CONF_NOTIFY_ENTITIES) or ()),
+        persistent=bool(options.get(CONF_NOTIFY_PERSISTENT)),
+    )
+
+
+def target_date(today: date, reminder: Reminder) -> date:
+    """The pickup day a reminder fired ``today`` is about."""
+    return today + timedelta(days=reminder.days_before)
+
+
+def sent_key(reminder: Reminder, pickup_day: date) -> str:
+    return f"{reminder.key}:{pickup_day.isoformat()}"
+
+
+def prune_sent(sent: Mapping[str, str], today: date) -> dict[str, str]:
+    """Drop bookkeeping entries for pickup days that are long past."""
+    limit = today - timedelta(days=_SENT_RETENTION_DAYS)
+    kept: dict[str, str] = {}
+    for key, value in sent.items():
+        try:
+            pickup_day = date.fromisoformat(key.split(":", 1)[1])
+        except (IndexError, ValueError):
+            continue
+        if pickup_day >= limit:
+            kept[key] = value
+    return kept
+
+
+def prune_delivery_progress(
+    progress: Mapping[str, set[str]], today: date
+) -> dict[str, set[str]]:
+    """Drop partial-delivery records for pickup days that are long past."""
+    limit = today - timedelta(days=_SENT_RETENTION_DAYS)
+    kept: dict[str, object] = {}
+    for key, value in progress.items():
+        try:
+            pickup_day = date.fromisoformat(key.split(":", 1)[1])
+        except (IndexError, ValueError):
+            continue
+        if pickup_day >= limit:
+            kept[key] = value
+    return kept
+
+
+def catch_up_due(now: datetime, at: time, grace: timedelta = CATCH_UP_GRACE) -> bool:
+    """True if the reminder time passed today, but only just (restart case)."""
+    scheduled = now.replace(
+        hour=at.hour, minute=at.minute, second=at.second, microsecond=0
+    )
+    return scheduled < now <= scheduled + grace
+
+
+def relative_day_word(days: int) -> str:
+    if days == 0:
+        return "heute"
+    if days == 1:
+        return "morgen"
+    if days == 2:
+        return "übermorgen"
+    return f"in {days} Tagen"
+
+
+def build_message(
+    days_ahead: int, items: tuple[PickupItem, ...] | list[PickupItem], test: bool = False
+) -> tuple[str, str]:
+    """Return (title, message) for a reminder."""
+    word = relative_day_word(days_ahead)
+    names = join_names([item.name for item in items])
+    title = f"Müllabfuhr {word}"
+    message = f"{word[0].upper()}{word[1:]} wird abgeholt: {names}."
+    if test:
+        title = f"Test – {title}"
+    return title, message

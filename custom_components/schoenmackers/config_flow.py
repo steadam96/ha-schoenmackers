@@ -3,16 +3,21 @@
 from __future__ import annotations
 
 import logging
-from zoneinfo import ZoneInfo
 
 import voluptuous as vol
 
 from homeassistant import config_entries
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.util import dt as dt_util
 from homeassistant.helpers.selector import (
+    BooleanSelector,
+    EntitySelector,
+    EntitySelectorConfig,
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
+    TimeSelector,
 )
 
 from .calendar_source import async_load_calendar
@@ -23,9 +28,22 @@ from .const import (
     CONF_HOUSE_NUMBER_ID,
     CONF_MUNICIPALITY,
     CONF_MUNICIPALITY_ID,
+    CONF_NOTIFY_ENTITIES,
+    CONF_NOTIFY_PERSISTENT,
+    CONF_NOTIFY_SERVICES,
+    CONF_REMINDER_DAY_ENABLED,
+    CONF_REMINDER_DAY_TIME,
+    CONF_REMINDER_EVE_ENABLED,
+    CONF_REMINDER_EVE_TIME,
+    CONF_REMINDER_WASTE_TYPES,
     CONF_STREET,
     CONF_STREET_ID,
+    DEFAULT_DAY_TIME,
+    DEFAULT_EVE_TIME,
     DOMAIN,
+    UNKNOWN_WASTE,
+    UNKNOWN_WASTE_KEY,
+    WASTE_TYPES,
 )
 from .abfall_io import async_get_municipality_options, async_get_next_options
 
@@ -49,10 +67,25 @@ def _selection_schema(field: str, options) -> vol.Schema:
     )
 
 
+# notify.*-Dienste, die keine Geräte-/Kontaktziele sind
+_IGNORED_NOTIFY_SERVICES = {"send_message", "persistent_notification"}
+
+
+def _notify_service_names(hass: HomeAssistant) -> list[str]:
+    """Names of the available notify services (e.g. mobile_app_pixel)."""
+    return sorted(set(hass.services.async_services_for_domain("notify")) - _IGNORED_NOTIFY_SERVICES)
+
+
 class SchoenmackersConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a multi-step address selection for Schönmackers."""
 
     VERSION = 2
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry: config_entries.ConfigEntry):
+        """Options: reminders for the evening before and the pickup day."""
+        return SchoenmackersOptionsFlow()
 
     def __init__(self) -> None:
         self._selection: dict[str, str] = {}
@@ -178,11 +211,16 @@ class SchoenmackersConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         self._abort_if_unique_id_configured()
 
         try:
-            events, source = await async_load_calendar(
+            events, source, _notes = await async_load_calendar(
                 session,
                 self._selection[CONF_MUNICIPALITY],
-                ZoneInfo(self.hass.config.time_zone),
+                dt_util.get_default_time_zone(),
                 selections=api_selection,
+                hints=tuple(
+                    hint
+                    for hint in (self._selection[CONF_DISTRICT], self._selection[CONF_STREET])
+                    if hint
+                ),
             )
             if not events:
                 raise ValueError("Der Kalender enthält keine Abholtermine.")
@@ -201,7 +239,14 @@ class SchoenmackersConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 errors={"base": "calendar_unavailable"},
             )
 
-        title = f"Schönmackers – {self._selection[CONF_MUNICIPALITY]}"
+        address = " ".join(
+            part
+            for part in (self._selection[CONF_STREET], self._selection[CONF_HOUSE_NUMBER])
+            if part
+        )
+        title = f"Schönmackers {self._selection[CONF_MUNICIPALITY]}" + (
+            f" – {address}" if address else ""
+        )
         data = {
             CONF_MUNICIPALITY: self._selection[CONF_MUNICIPALITY],
             CONF_MUNICIPALITY_ID: self._selection[CONF_MUNICIPALITY_ID],
@@ -214,3 +259,61 @@ class SchoenmackersConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             "source": source,
         }
         return self.async_create_entry(title=title, data=data)
+
+
+class SchoenmackersOptionsFlow(config_entries.OptionsFlow):
+    """Configure pickup reminders."""
+
+    async def async_step_init(self, user_input: dict | None = None):
+        if user_input is not None:
+            return self.async_create_entry(data=user_input)
+
+        options = self.config_entry.options
+        stored_services = list(options.get(CONF_NOTIFY_SERVICES) or [])
+        service_names = sorted(set(_notify_service_names(self.hass)) | set(stored_services))
+
+        waste_options = [
+            {"value": key, "label": definition["name"]} for key, definition in WASTE_TYPES.items()
+        ]
+        waste_options.append({"value": UNKNOWN_WASTE_KEY, "label": UNKNOWN_WASTE["name"]})
+
+        schema = vol.Schema(
+            {
+                vol.Optional(CONF_REMINDER_EVE_ENABLED): BooleanSelector(),
+                vol.Optional(CONF_REMINDER_EVE_TIME): TimeSelector(),
+                vol.Optional(CONF_REMINDER_DAY_ENABLED): BooleanSelector(),
+                vol.Optional(CONF_REMINDER_DAY_TIME): TimeSelector(),
+                vol.Optional(CONF_REMINDER_WASTE_TYPES): SelectSelector(
+                    SelectSelectorConfig(
+                        options=waste_options,
+                        multiple=True,
+                        mode=SelectSelectorMode.LIST,
+                    )
+                ),
+                vol.Optional(CONF_NOTIFY_SERVICES): SelectSelector(
+                    SelectSelectorConfig(
+                        options=[
+                            {"value": name, "label": f"notify.{name}"} for name in service_names
+                        ],
+                        multiple=True,
+                        mode=SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Optional(CONF_NOTIFY_ENTITIES): EntitySelector(
+                    EntitySelectorConfig(domain="notify", multiple=True)
+                ),
+                vol.Optional(CONF_NOTIFY_PERSISTENT): BooleanSelector(),
+            }
+        )
+        suggested = {
+            CONF_REMINDER_EVE_ENABLED: False,
+            CONF_REMINDER_EVE_TIME: DEFAULT_EVE_TIME,
+            CONF_REMINDER_DAY_ENABLED: False,
+            CONF_REMINDER_DAY_TIME: DEFAULT_DAY_TIME,
+            CONF_NOTIFY_PERSISTENT: False,
+            **options,
+        }
+        return self.async_show_form(
+            step_id="init",
+            data_schema=self.add_suggested_values_to_schema(schema, suggested),
+        )

@@ -90,14 +90,21 @@ def _parse_date_value(value: str, params: dict[str, str], default_tz: tzinfo) ->
     return parsed.replace(tzinfo=default_tz)
 
 
-def classify_waste_type(summary: str, description: str = "") -> str | None:
-    """Classify an ICS event based on its title and description."""
-    normalized = f"{summary} {description}".casefold()
-    # Prefer the most specific matches first (e.g. "Gelbe Tonne" over generic recycling).
+def _match_waste_type(text: str) -> str | None:
+    normalized = text.casefold()
     for key, definition in WASTE_TYPES.items():
         if any(pattern.casefold() in normalized for pattern in definition["patterns"]):
             return key
     return None
+
+
+def classify_waste_type(summary: str, description: str = "") -> str | None:
+    """Classify an ICS event: the title decides, the description is only a fallback.
+
+    Descriptions can mention other fractions ("kein Restabfall einwerfen"), so
+    matching title and description together could pick the wrong fraction.
+    """
+    return _match_waste_type(summary) or _match_waste_type(description)
 
 
 def parse_ics(content: str, default_tz: tzinfo) -> list[WasteEvent]:

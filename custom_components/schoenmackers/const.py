@@ -1,7 +1,8 @@
 """Constants for the Schönmackers integration."""
 
 DOMAIN = "schoenmackers"
-PLATFORMS = ["calendar", "sensor"]
+PLATFORMS = ["calendar", "sensor", "binary_sensor", "button"]
+VERSION = "0.5.2"
 
 CONF_MUNICIPALITY = "municipality"
 CONF_ICS_URL = "ics_url"
@@ -14,21 +15,35 @@ CONF_STREET = "street"
 CONF_HOUSE_NUMBER = "house_number"
 
 DEFAULT_NAME = "Schönmackers"
-ICS_LANDING_PAGE = "https://www.schoenmackers.de/rund-um-service/muellalarm/"
-CALENDAR_INDEX_PAGE = "https://www.schoenmackers.de/rund-um-service-abfallkalender-2/"
 
-FALLBACK_MUNICIPALITIES = [
-    "Aldenhoven", "Alpen", "Bad Münstereifel", "Bedburg-Hau", "Blankenheim",
-    "Brüggen", "Dahlem", "Dinslaken", "Emmerich", "Erkelenz", "Euskirchen",
-    "Gangelt", "Geilenkirchen", "Geldern", "Goch", "Grevenbroich", "Heinsberg",
-    "Hellenthal", "Hückelhoven", "Hünxe", "Issum", "Jüchen", "Kaarst", "Kalkar",
-    "Kall", "Kempen", "Kerpen", "Kevelaer", "Korschenbroich", "Krefeld",
-    "Mechernich", "Meerbusch", "Merzenich", "Moers", "Nettersheim",
-    "Neukirchen-Vluyn", "Neuss", "Pulheim", "Rees", "Rheurdt",
-    "Rommerskirchen", "Schermbeck", "Schleiden", "Selfkant", "Sonsbeck",
-    "Straelen", "Übach-Palenberg", "Uedem", "Viersen", "Voerde", "Weeze",
-    "Wegberg", "Weilerswist", "Wesel", "Xanten", "Zülpich",
-]
+# Optionen für Erinnerungen
+CONF_REMINDER_EVE_ENABLED = "reminder_eve_enabled"
+CONF_REMINDER_EVE_TIME = "reminder_eve_time"
+CONF_REMINDER_DAY_ENABLED = "reminder_day_enabled"
+CONF_REMINDER_DAY_TIME = "reminder_day_time"
+CONF_REMINDER_WASTE_TYPES = "reminder_waste_types"
+CONF_NOTIFY_SERVICES = "notify_services"
+CONF_NOTIFY_ENTITIES = "notify_entities"
+CONF_NOTIFY_PERSISTENT = "notify_persistent"
+
+DEFAULT_EVE_TIME = "18:00:00"
+DEFAULT_DAY_TIME = "07:00:00"
+EVENT_REMINDER = "schoenmackers_reminder"
+
+# Wie viele Abholtage das Übersichts-Sensorattribut "upcoming" enthält
+UPCOMING_PICKUP_DAYS = 14
+
+CARD_URL = "/schoenmackers_static/schoenmackers-waste-card.js"
+ICS_LANDING_PAGE = "https://www.schoenmackers.de/rund-um-service/muellalarm/"
+SITE_ROOT = "https://www.schoenmackers.de"
+# Startseiten für die PDF-Suche. Von dort wird zu weiteren Kalenderseiten
+# (andere Jahre) gefolgt; {year} wird durch das gesuchte Jahr ersetzt.
+CALENDAR_INDEX_PAGES = (
+    f"{SITE_ROOT}/rund-um-service-abfallkalender/",
+    f"{SITE_ROOT}/rund-um-service-abfallkalender-{{year}}/",
+    f"{SITE_ROOT}/abfallkalender-{{year}}/",
+)
+MAX_INDEX_PAGES = 6
 
 WASTE_TYPES = {
     "restmuell": {
@@ -82,4 +97,11 @@ WASTE_TYPES = {
         "color": "#7B1FA2",
         "patterns": ("sperrmüll", "sperrmuell", "sperrgut"),
     },
+}
+
+UNKNOWN_WASTE_KEY = "sonstige"
+UNKNOWN_WASTE = {
+    "name": "Sonstige",
+    "icon": "mdi:delete-variant",
+    "color": "#757575",
 }

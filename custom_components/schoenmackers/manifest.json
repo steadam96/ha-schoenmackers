@@ -3,11 +3,15 @@
   "name": "Schönmackers Abfallkalender",
   "codeowners": ["@steadam96"],
   "config_flow": true,
+  "dependencies": ["http", "frontend"],
   "documentation": "https://github.com/steadam96/ha-schoenmackers",
+  "integration_type": "service",
   "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/steadam96/ha-schoenmackers/issues",
+  "loggers": ["custom_components.schoenmackers"],
   "requirements": [
     "pypdf>=5.0.0",
     "pdfplumber>=0.11.11"
   ],
-  "version": "0.5.0"
+  "version": "0.5.2"
 }

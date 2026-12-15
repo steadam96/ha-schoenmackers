@@ -58,4 +58,50 @@ WASTE_TYPES = {
         "color": "#388E3C",
         "patterns": ("bioabfall", "biomüll", "biomuell", "biomull"),
     },
+    "gelb": {
+        "name": "Gelbe Tonne",
+        "icon": "mdi:recycle",
+        "color": "#D6A500",
+        "patterns": (
+            "leichtverpackung", "leicht-verpackung", "gelbe tonne", "gelber sack",
+            "leichtverpackungen",
+        ),
+    },
+    "papier": {
+        "name": "Papier",
+        "icon": "mdi:newspaper-variant-outline",
+        "color": "#1976D2",
+        "patterns": ("papierabfall", "altpapier", "papier"),
+    },
+    "schadstoffe": {
+        "name": "Schadstoffe",
+        "icon": "mdi:biohazard",
+        "color": "#D84315",
+        "patterns": ("schadstoff", "schadstoffe", "schadstoffmobil", "schad-stoff"),
+    },
+    "tannenbaum": {
+        "name": "Tannenbaum",
+        "icon": "mdi:pine-tree",
+        "color": "#2E7D32",
+        "patterns": ("tannenbaum", "tannen-bäume", "tannenbäume", "weihnachtsbaum"),
+    },
+    "gruenschnitt": {
+        "name": "Grünschnitt",
+        "icon": "mdi:tree",
+        "color": "#558B2F",
+        "patterns": ("grünschnitt", "gruenschnitt"),
+    },
+    "sperrmuell": {
+        "name": "Sperrmüll",
+        "icon": "mdi:sofa-outline",
+        "color": "#7B1FA2",
+        "patterns": ("sperrmüll", "sperrmuell", "sperrgut"),
+    },
+}
+
+UNKNOWN_WASTE_KEY = "sonstige"
+UNKNOWN_WASTE = {
+    "name": "Sonstige",
+    "icon": "mdi:delete-variant",
+    "color": "#757575",
 }

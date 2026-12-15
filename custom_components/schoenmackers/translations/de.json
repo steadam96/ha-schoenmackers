@@ -6,6 +6,9 @@
         "description": "Wähle die Stadt oder Gemeinde aus der offiziellen Schönmackers-Auswahlliste.",
         "data": {
           "municipality_id": "Stadt/Gemeinde"
+        },
+        "data_description": {
+          "municipality_id": "Die Gemeinde, für die Schönmackers den Abfall abholt."
         }
       },
       "district": {
@@ -13,6 +16,9 @@
         "description": "Die Ortsteile werden dynamisch für die gewählte Gemeinde geladen.",
         "data": {
           "district_id": "Stadt-/Ortsteil"
+        },
+        "data_description": {
+          "district_id": "Ortsteil bzw. Bezirk innerhalb der Gemeinde."
         }
       },
       "street": {
@@ -20,6 +26,9 @@
         "description": "Wähle die Straße bzw. den Abfuhrbezirk aus.",
         "data": {
           "street_id": "Straße/Abfuhrbezirk"
+        },
+        "data_description": {
+          "street_id": "Straße oder Abholbereich."
         }
       },
       "house_number": {
@@ -27,6 +36,9 @@
         "description": "Schönmackers benötigt diese vier Angaben, um den ICS-Kalender zu erzeugen. Danach werden alle verfügbaren Kalenderjahre importiert.",
         "data": {
           "house_number_id": "Hausnummer"
+        },
+        "data_description": {
+          "house_number_id": "Hausnummer. Diese vier Angaben identifizieren deinen Abholkalender bei Schönmackers."
         }
       }
     },
@@ -40,6 +52,56 @@
       "already_configured": "Diese Adresse ist bereits eingerichtet.",
       "cannot_connect": "Die Schönmackers-/Abfall.IO-Auswahlliste ist derzeit nicht erreichbar.",
       "no_options": "Für diesen Schritt wurden keine Auswahlmöglichkeiten von Schönmackers zurückgegeben."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Erinnerungen",
+        "description": "Erinnerungen am Vortag und/oder am Abholtag. Uhrzeiten und Müllarten sind frei wählbar. Jede Erinnerung löst außerdem das Ereignis `schoenmackers_reminder` aus, das du in eigenen Automationen verwenden kannst. Mit der Schaltfläche „Test-Erinnerung senden“ kannst du die Ziele ausprobieren.",
+        "data": {
+          "reminder_eve_enabled": "Erinnerung am Vortag",
+          "reminder_eve_time": "Uhrzeit am Vortag",
+          "reminder_day_enabled": "Erinnerung am Abholtag",
+          "reminder_day_time": "Uhrzeit am Abholtag",
+          "reminder_waste_types": "Müllarten",
+          "notify_services": "Benachrichtigungsdienste",
+          "notify_entities": "Benachrichtigungs-Entitäten",
+          "notify_persistent": "Persistente Benachrichtigung in Home Assistant"
+        },
+        "data_description": {
+          "reminder_waste_types": "Nur für diese Müllarten erinnern. Leer lassen für alle.",
+          "notify_services": "Klassische notify-Dienste, z. B. die Companion-App (notify.mobile_app_…).",
+          "notify_entities": "notify-Entitäten (Dienst notify.send_message).",
+          "notify_persistent": "Zeigt die Erinnerung zusätzlich in der Home-Assistant-Oberfläche an."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "next_pickup": {
+        "name": "Nächste Abholung"
+      },
+      "last_check": {
+        "name": "Letzter Abgleich"
+      },
+      "data_source": {
+        "name": "Datenquelle"
+      }
+    },
+    "binary_sensor": {
+      "pickup_today": {
+        "name": "Abholung heute"
+      },
+      "pickup_tomorrow": {
+        "name": "Abholung morgen"
+      }
+    },
+    "button": {
+      "send_test_reminder": {
+        "name": "Test-Erinnerung senden"
+      }
     }
   }
 }

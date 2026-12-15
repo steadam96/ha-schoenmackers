@@ -22,19 +22,19 @@ html = '''
   <input type="hidden" name="action" value="download_calendar">
   <select name="municipality">
     <option value="">Bitte auswählen</option>
-    <option value="ALPEN-42">Alpen</option>
-    <option value="GELDERN-11">Geldern</option>
+    <option value="MUSTER-42">Musterstadt</option>
+    <option value="BEISPIEL-11">Beispielstadt</option>
   </select>
   <button type="submit" name="weiter" value="1">weiter</button>
 </form>
 '''
 parser = _FormParser()
 parser.feed(html)
-match = _find_matching_form(parser.forms, "Alpen")
+match = _find_matching_form(parser.forms, "Musterstadt")
 assert match is not None
 form, select_name = match
-payload = _form_payload(form, select_name, "Alpen")
-assert payload["municipality"] == "ALPEN-42", payload
+payload = _form_payload(form, select_name, "Musterstadt")
+assert payload["municipality"] == "MUSTER-42", payload
 assert payload["action"] == "download_calendar", payload
 assert payload["weiter"] == "1", payload
 print("OK: municipality form selection and POST payload")

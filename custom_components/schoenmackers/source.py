@@ -8,12 +8,15 @@ who obtain a stable download URL from the website.
 from __future__ import annotations
 
 from html.parser import HTMLParser
+import logging
 import re
-from urllib.parse import unquote, urljoin, urlparse
 
 from aiohttp import ClientError, ClientSession, ClientTimeout
 
-from .const import CALENDAR_INDEX_PAGE, FALLBACK_MUNICIPALITIES
+from .const import CALENDAR_INDEX_PAGES, MAX_INDEX_PAGES
+from .pdf_discovery import PdfLink, extract_links, is_allowed_url
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class _FormParser(HTMLParser):
@@ -103,72 +106,8 @@ class _FormParser(HTMLParser):
             self._anchor_text = ""
 
 
-class _CalendarLinkParser(HTMLParser):
-    """Collect PDF links and their visible/accessibility labels."""
-
-    def __init__(self) -> None:
-        super().__init__(convert_charrefs=True)
-        self.links: list[tuple[str, str]] = []
-        self._href: str | None = None
-        self._label = ""
-
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        attrs_dict = {key.lower(): value or "" for key, value in attrs}
-        if tag == "a":
-            self._href = attrs_dict.get("href", "")
-            self._label = attrs_dict.get("title", "")
-        elif tag == "img" and self._href is not None:
-            self._label += " " + attrs_dict.get("alt", "")
-
-    def handle_data(self, data: str) -> None:
-        if self._href is not None:
-            self._label += " " + data
-
-    def handle_endtag(self, tag: str) -> None:
-        if tag == "a" and self._href is not None:
-            self.links.append((self._href, " ".join(self._label.split())))
-            self._href = None
-            self._label = ""
-
-
 def _norm(value: str) -> str:
     return re.sub(r"[^a-z0-9]", "", value.casefold())
-
-
-def _municipalities_from_html(html: str, parser: _FormParser) -> list[str]:
-    options: list[str] = []
-    for form in parser.forms:
-        for select in form["selects"]:
-            labels = [o["text"] for o in select["options"] if o["text"]]
-            if any(_norm(label) == "alpen" for label in labels):
-                options = labels
-                break
-        if options:
-            break
-
-    if options:
-        ignored = {"bitte auswählen", "bitte auswählen...", "stadt/gemeinde"}
-        result = sorted({item for item in options if item.casefold() not in ignored}, key=str.casefold)
-        if result:
-            return result
-
-    match = re.search(
-        r"Diesen Service können Sie für folgende Abfuhrorte nutzen\s*:\s*(.*?)\.",
-        re.sub(r"<[^>]+>", " ", html),
-        flags=re.IGNORECASE | re.DOTALL,
-    )
-    if match:
-        names = [name.strip() for name in match.group(1).split(",") if name.strip()]
-        if len(names) >= 5:
-            return sorted(set(names), key=str.casefold)
-    return FALLBACK_MUNICIPALITIES
-
-
-async def async_get_municipalities(session: ClientSession) -> list[str]:
-    """Return all municipality names offered by the live Abfall.IO widget."""
-    from .abfall_io import async_get_municipality_options
-
-    return [option.label for option in await async_get_municipality_options(session)]
 
 
 def _find_matching_form(forms: list[dict], municipality: str) -> tuple[dict, str] | None:
@@ -237,69 +176,62 @@ async def async_download_ics(
     return await async_download_calendars(session, selections)
 
 
-async def async_get_pdf_calendar_url(
-    session: ClientSession, municipality: str, year: int
-) -> str:
-    """Find the official PDF calendar link for a municipality and year."""
-    wanted = _norm(municipality)
+async def _async_fetch_text(session: ClientSession, url: str) -> tuple[str, str]:
+    async with session.get(url, timeout=ClientTimeout(total=25)) as response:
+        response.raise_for_status()
+        return str(response.url), await response.text()
 
-    if wanted == "alpen" and year == 2026:
-        return (
-            "https://www.schoenmackers.de/app/uploads/2026/11/"
-            "Abfallkalender_Alpen_2026.pdf"
-        )
-    if wanted == "alpen" and year == 2027:
-        return (
-            "https://www.schoenmackers.de/app/uploads/2026/12/"
-            "Abfallkalender_Alpen_2027.pdf"
-        )
 
-    try:
-        async with session.get(
-            CALENDAR_INDEX_PAGE, timeout=ClientTimeout(total=25)
-        ) as response:
-            response.raise_for_status()
-            index_url = str(response.url)
-            html = await response.text()
-    except (ClientError, TimeoutError) as err:
-        raise ValueError("Die Schönmackers-Kalenderübersicht ist nicht erreichbar.") from err
+async def async_collect_pdf_links(session: ClientSession, years: tuple[int, ...]) -> list[PdfLink]:
+    """Read the public calendar overview pages and return all PDF links found.
 
-    parser = _CalendarLinkParser()
-    parser.feed(html)
-    for href, label in parser.links:
-        absolute = urljoin(index_url, href)
-        parsed = urlparse(absolute)
-        path = unquote(parsed.path)
-        if not path.casefold().endswith(".pdf") or str(year) not in path:
+    The pages link to each other (one page per year), so starting from a few known
+    addresses is enough to discover the page of another year. The number of
+    fetched pages is capped.
+    """
+    queue: list[str] = []
+    for template in CALENDAR_INDEX_PAGES:
+        for year in years:
+            url = template.format(year=year)
+            if url not in queue:
+                queue.append(url)
+
+    visited: set[str] = set()
+    links: dict[str, PdfLink] = {}
+    fetched = 0
+    last_error: Exception | None = None
+    while queue and fetched < MAX_INDEX_PAGES:
+        url = queue.pop(0)
+        if url in visited or not is_allowed_url(url):
             continue
+        visited.add(url)
+        try:
+            final_url, html = await _async_fetch_text(session, url)
+        except (ClientError, TimeoutError) as err:
+            last_error = err
+            _LOGGER.debug("Kalenderseite %s nicht abrufbar: %s", url, err)
+            continue
+        fetched += 1
+        visited.add(final_url)
+        pdf_links, page_links = extract_links(html, final_url)
+        for link in pdf_links:
+            links.setdefault(link.url, link)
+        for page in page_links:
+            if page not in visited and page not in queue:
+                queue.append(page)
 
-        filename = path.rsplit("/", 1)[-1]
-        stem = re.sub(r"\.pdf$", "", filename, flags=re.IGNORECASE)
-        match = re.search(
-            rf"abfallkalender[_-](.+?)[_-]{year}(?:[_-].*)?$",
-            stem,
-            flags=re.IGNORECASE,
+    if not links:
+        raise ValueError(
+            "Auf den Schönmackers-Kalenderseiten wurden keine PDF-Kalender gefunden"
+            + (f" ({last_error})." if last_error else ".")
         )
-        filename_municipality = match.group(1) if match else ""
-        candidates = {_norm(filename_municipality), _norm(label)}
-        candidates.discard("")
-        if wanted in candidates or any(
-            candidate.startswith(wanted) and len(candidate) <= len(wanted) + 10
-            for candidate in candidates
-        ):
-            return absolute
-
-    raise ValueError(
-        f"Für {municipality} wurde auf der Schönmackers-Jahresübersicht "
-        f"kein PDF-Abfallkalender für {year} gefunden."
-    )
+    return list(links.values())
 
 
-async def async_download_pdf_calendar(
-    session: ClientSession, municipality: str, year: int
-) -> bytes:
-    """Download the official annual PDF calendar for a municipality."""
-    url = await async_get_pdf_calendar_url(session, municipality, year)
+async def async_download_pdf(session: ClientSession, url: str) -> bytes:
+    """Download one PDF calendar (https, Schönmackers domain only)."""
+    if not is_allowed_url(url):
+        raise ValueError(f"Die PDF-Adresse {url} liegt nicht auf der Schönmackers-Domain.")
     async with session.get(url, timeout=ClientTimeout(total=40)) as response:
         response.raise_for_status()
         content = await response.read()

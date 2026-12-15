@@ -23,7 +23,7 @@ jobs:
       - name: Compile integration
         run: python -m compileall -q custom_components/schoenmackers
       - name: Check Lovelace card JavaScript
-        run: node --check lovelace/schoenmackers-waste-card.js
+        run: node --check custom_components/schoenmackers/www/schoenmackers-waste-card.js
       - name: Run smoke and regression tests
         shell: bash
         run: |

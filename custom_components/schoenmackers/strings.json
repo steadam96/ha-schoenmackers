@@ -2,44 +2,106 @@
   "config": {
     "step": {
       "user": {
-        "title": "Gemeinde auswählen",
-        "description": "Wähle die Stadt oder Gemeinde aus der offiziellen Schönmackers-Auswahlliste.",
+        "title": "Select municipality",
+        "description": "Choose your town or municipality from the official Schönmackers list.",
         "data": {
-          "municipality_id": "Stadt/Gemeinde"
+          "municipality_id": "Town/municipality"
+        },
+        "data_description": {
+          "municipality_id": "The municipality Schönmackers collects waste in."
         }
       },
       "district": {
-        "title": "Ortsteil auswählen",
-        "description": "Die Ortsteile werden dynamisch für die gewählte Gemeinde geladen.",
+        "title": "Select district",
+        "description": "Districts are loaded dynamically for the chosen municipality.",
         "data": {
-          "district_id": "Stadt-/Ortsteil"
+          "district_id": "District"
+        },
+        "data_description": {
+          "district_id": "District within the municipality."
         }
       },
       "street": {
-        "title": "Straße auswählen",
-        "description": "Wähle die Straße bzw. den Abfuhrbezirk aus.",
+        "title": "Select street",
+        "description": "Choose the street or collection area.",
         "data": {
-          "street_id": "Straße/Abfuhrbezirk"
+          "street_id": "Street/collection area"
+        },
+        "data_description": {
+          "street_id": "Street or collection area."
         }
       },
       "house_number": {
-        "title": "Hausnummer auswählen",
-        "description": "Schönmackers benötigt diese vier Angaben, um den ICS-Kalender zu erzeugen. Danach werden alle verfügbaren Kalenderjahre importiert.",
+        "title": "Select house number",
+        "description": "Schönmackers needs these four details to generate the ICS calendar. Afterwards all available calendar years are imported.",
         "data": {
-          "house_number_id": "Hausnummer"
+          "house_number_id": "House number"
+        },
+        "data_description": {
+          "house_number_id": "House number. These four details identify your collection calendar at Schönmackers."
         }
       }
     },
     "error": {
-      "cannot_connect": "Die Schönmackers-/Abfall.IO-Auswahlliste ist derzeit nicht erreichbar.",
-      "calendar_unavailable": "Der ICS-Kalender konnte für diese Auswahl nicht erzeugt werden. Details stehen im Home-Assistant-Protokoll.",
-      "invalid_selection": "Diese Auswahl ist nicht mehr verfügbar. Bitte öffne die Auswahlliste erneut.",
-      "no_events": "Der Kalender enthält keine Abholtermine."
+      "cannot_connect": "The Schönmackers/Abfall.IO selection list is currently unreachable.",
+      "calendar_unavailable": "The ICS calendar could not be generated for this selection. See the Home Assistant log for details.",
+      "invalid_selection": "This selection is no longer available. Please reopen the list.",
+      "no_events": "The calendar contains no pickup dates."
     },
     "abort": {
-      "already_configured": "Diese Adresse ist bereits eingerichtet.",
-      "cannot_connect": "Die Schönmackers-/Abfall.IO-Auswahlliste ist derzeit nicht erreichbar.",
-      "no_options": "Für diesen Schritt wurden keine Auswahlmöglichkeiten von Schönmackers zurückgegeben."
+      "already_configured": "This address is already set up.",
+      "cannot_connect": "The Schönmackers/Abfall.IO selection list is currently unreachable.",
+      "no_options": "Schönmackers returned no choices for this step."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Reminders",
+        "description": "Reminders the evening before and/or on the pickup day. Times and waste types are freely selectable. Every reminder also fires the `schoenmackers_reminder` event for your own automations. Use the \"Send test reminder\" button to try your targets.",
+        "data": {
+          "reminder_eve_enabled": "Reminder the day before",
+          "reminder_eve_time": "Time the day before",
+          "reminder_day_enabled": "Reminder on pickup day",
+          "reminder_day_time": "Time on pickup day",
+          "reminder_waste_types": "Waste types",
+          "notify_services": "Notification services",
+          "notify_entities": "Notification entities",
+          "notify_persistent": "Persistent notification in Home Assistant"
+        },
+        "data_description": {
+          "reminder_waste_types": "Only remind for these waste types. Leave empty for all.",
+          "notify_services": "Classic notify services, e.g. the companion app (notify.mobile_app_…).",
+          "notify_entities": "notify entities (service notify.send_message).",
+          "notify_persistent": "Also shows the reminder in the Home Assistant UI."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "next_pickup": {
+        "name": "Next pickup"
+      },
+      "last_check": {
+        "name": "Last sync"
+      },
+      "data_source": {
+        "name": "Data source"
+      }
+    },
+    "binary_sensor": {
+      "pickup_today": {
+        "name": "Pickup today"
+      },
+      "pickup_tomorrow": {
+        "name": "Pickup tomorrow"
+      }
+    },
+    "button": {
+      "send_test_reminder": {
+        "name": "Send test reminder"
+      }
     }
   }
 }

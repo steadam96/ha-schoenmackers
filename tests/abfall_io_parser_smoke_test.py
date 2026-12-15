@@ -26,16 +26,16 @@ initial = """
   <input type="hidden" name="tokenabcdef0123456789abcdef012345" value="0123456789abcdef0123456789abcdef" />
   <select name="f_id_kommune">
     <option value="0">Bitte auswählen...</option>
-    <option value="3681">Aldenhoven</option>
-    <option value="3682">Alpen</option>
+    <option value="9001">Beispielhausen</option>
+    <option value="9002">Musterstadt</option>
   </select>
 </form>
 """
 page = _parse_html(initial)
 municipalities = _select_options(page, "f_id_kommune")
 assert [(option.label, option.value) for option in municipalities] == [
-    ("Aldenhoven", "3681"),
-    ("Alpen", "3682"),
+    ("Beispielhausen", "9001"),
+    ("Musterstadt", "9002"),
 ]
 assert page.inputs[0]["name"] == "f_posts_json[]"
 

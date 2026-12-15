@@ -1,6 +1,7 @@
 """Parser for text-based Schönmackers waste-calendar PDFs.
 
-The first supported layout is the annual calendar used for Alpen 2027. The
+The supported layouts are the annual municipal calendars published by
+Schönmackers (verified with generated sample PDFs). The
 parser uses the PDF text layer (not OCR), correlates month headings and daily
 rows, and deliberately fails closed when it cannot confidently identify dates.
 """

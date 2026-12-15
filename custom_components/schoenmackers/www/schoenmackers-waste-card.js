@@ -1,6 +1,7 @@
 /* Schönmackers Waste Card
  * Optional Lovelace card for the Schönmackers Home Assistant integration.
- * Install this file in /config/www and add it as a JavaScript module resource.
+ * Served automatically by the integration (since 0.5.1). Reads the overview
+ * sensor "Nächste Abholung"; falls back to the per-fraction sensors.
  */
 
 const WASTE_PRESENTATION = {
@@ -32,9 +33,11 @@ class SchoenmackersWasteCard extends HTMLElement {
     this._config = {
       title: config.title ?? "Müllkalender",
       municipality: config.municipality ?? "",
+      entity: typeof config.entity === "string" ? config.entity : "",
       max_dates: maxDates,
       entity_ids: Array.isArray(config.entity_ids) ? config.entity_ids : null,
     };
+    this._signature = null;
     this._render();
   }
 
@@ -49,6 +52,10 @@ class SchoenmackersWasteCard extends HTMLElement {
 
   static getStubConfig() {
     return { title: "Müllkalender", max_dates: 5 };
+  }
+
+  static getConfigElement() {
+    return document.createElement("schoenmackers-waste-card-editor");
   }
 
   _parseLocalDate(value) {
@@ -93,22 +100,73 @@ class SchoenmackersWasteCard extends HTMLElement {
     return element;
   }
 
+  _isOverview(state) {
+    return (
+      state.entity_id.startsWith("sensor.") &&
+      state.attributes?.kind === "overview" &&
+      Array.isArray(state.attributes.upcoming)
+    );
+  }
+
+  _municipalityMatches(attributes) {
+    const wanted = this._config.municipality.trim().toLocaleLowerCase("de-DE");
+    return !wanted || String(attributes.municipality || "").toLocaleLowerCase("de-DE") === wanted;
+  }
+
   _getPickups() {
     if (!this._hass) return [];
-    const configuredIds = this._config.entity_ids
-      ? new Set(this._config.entity_ids)
-      : null;
-    const wantedMunicipality = this._config.municipality.trim().toLocaleLowerCase("de-DE");
+    const states = Object.values(this._hass.states);
+    const overviews = states.filter((state) => {
+      if (!this._isOverview(state)) return false;
+      if (this._config.entity) return state.entity_id === this._config.entity;
+      if (this._config.entity_ids && !this._config.entity_ids.includes(state.entity_id)) return false;
+      return this._municipalityMatches(state.attributes);
+    });
+    if (overviews.length) return this._pickupsFromOverviews(overviews);
+    return this._pickupsFromFractionSensors(states);
+  }
+
+  _pickupsFromOverviews(overviews) {
+    const unique = new Map();
+    for (const state of overviews) {
+      for (const day of state.attributes.upcoming) {
+        const date = this._parseLocalDate(day.date);
+        if (!date) continue;
+        const days = this._daysUntil(date);
+        if (days < 0) continue;
+        for (const waste of day.waste || []) {
+          const presentation = WASTE_PRESENTATION[waste.key] || {};
+          const pickup = {
+            key: waste.key,
+            municipality: state.attributes.municipality || "",
+            label: waste.name || presentation.label || waste.key,
+            icon: waste.icon || presentation.icon || "mdi:trash-can-outline",
+            color: waste.color || presentation.color || "#757575",
+            date,
+            days,
+          };
+          unique.set(`${day.date}|${pickup.key}|${pickup.label}`, pickup);
+        }
+      }
+    }
+    return [...unique.values()].sort(
+      (a, b) => a.date - b.date || a.label.localeCompare(b.label, "de")
+    );
+  }
+
+  // Fallback für Installationen ohne Übersichtssensor (vor 0.5.1).
+  _pickupsFromFractionSensors(states) {
+    const configuredIds = this._config.entity_ids ? new Set(this._config.entity_ids) : null;
     const pickupsByType = new Map();
 
-    for (const state of Object.values(this._hass.states)) {
+    for (const state of states) {
       if (!state.entity_id.startsWith("sensor.")) continue;
       if (configuredIds && !configuredIds.has(state.entity_id)) continue;
 
       const attributes = state.attributes || {};
       const key = attributes.waste_key;
       if (!key || !WASTE_PRESENTATION[key]) continue;
-      if (wantedMunicipality && String(attributes.municipality || "").toLocaleLowerCase("de-DE") !== wantedMunicipality) continue;
+      if (!this._municipalityMatches(attributes)) continue;
 
       const pickupDate = this._parseLocalDate(state.state);
       if (!pickupDate) continue;
@@ -129,8 +187,9 @@ class SchoenmackersWasteCard extends HTMLElement {
       const existing = pickupsByType.get(uniqueKey);
       if (!existing || pickup.date < existing.date) pickupsByType.set(uniqueKey, pickup);
     }
-    const pickups = [...pickupsByType.values()];
-    return pickups.sort((a, b) => a.date - b.date || a.label.localeCompare(b.label, "de"));
+    return [...pickupsByType.values()].sort(
+      (a, b) => a.date - b.date || a.label.localeCompare(b.label, "de")
+    );
   }
 
   _appendStyles() {
@@ -243,11 +302,21 @@ class SchoenmackersWasteCard extends HTMLElement {
 
   _render() {
     if (!this.shadowRoot || !this._hass) return;
+    const pickups = this._getPickups();
+    // `hass` wird bei jeder Zustandsänderung in Home Assistant gesetzt; das DOM
+    // wird nur neu aufgebaut, wenn sich etwas an der Anzeige ändert.
+    const signature = JSON.stringify([
+      this._config,
+      new Date().toDateString(),
+      pickups.map((p) => [p.date.getTime(), p.key, p.label, p.icon, p.color, p.municipality]),
+    ]);
+    if (signature === this._signature) return;
+    this._signature = signature;
+
     this.shadowRoot.replaceChildren();
     this._appendStyles();
 
     const card = document.createElement("ha-card");
-    const pickups = this._getPickups();
     const groups = new Map();
 
     for (const pickup of pickups) {
@@ -264,9 +333,6 @@ class SchoenmackersWasteCard extends HTMLElement {
     const shownDays = allDays.slice(0, this._config.max_dates);
     const municipality = this._config.municipality ||
       pickups[0]?.municipality ||
-      Object.values(this._hass.states).find(
-        state => state.entity_id.startsWith("sensor.") && state.attributes?.waste_key
-      )?.attributes?.municipality ||
       "Deine Abfuhrtermine";
 
     const heading = document.createElement("div");
@@ -340,14 +406,64 @@ class SchoenmackersWasteCard extends HTMLElement {
   }
 }
 
+class SchoenmackersWasteCardEditor extends HTMLElement {
+  setConfig(config) {
+    this._config = config;
+    this._render();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (this._form) this._form.hass = hass;
+  }
+
+  _render() {
+    if (!this._form) {
+      this._form = document.createElement("ha-form");
+      this._form.computeLabel = (schema) => EDITOR_LABELS[schema.name] || schema.name;
+      this._form.addEventListener("value-changed", (event) => {
+        event.stopPropagation();
+        this._config = event.detail.value;
+        this.dispatchEvent(
+          new CustomEvent("config-changed", {
+            detail: { config: this._config },
+            bubbles: true,
+            composed: true,
+          })
+        );
+      });
+      this.append(this._form);
+    }
+    this._form.hass = this._hass;
+    this._form.schema = [
+      { name: "title", selector: { text: {} } },
+      { name: "entity", selector: { entity: { domain: "sensor" } } },
+      { name: "max_dates", selector: { number: { min: 1, max: 14, mode: "box" } } },
+    ];
+    this._form.data = this._config;
+  }
+}
+
+const EDITOR_LABELS = {
+  title: "Titel",
+  entity: "Sensor „Nächste Abholung“ (leer = automatisch)",
+  max_dates: "Anzahl Abholtage",
+};
+
+if (!customElements.get("schoenmackers-waste-card-editor")) {
+  customElements.define("schoenmackers-waste-card-editor", SchoenmackersWasteCardEditor);
+}
+
 if (!customElements.get("schoenmackers-waste-card")) {
   customElements.define("schoenmackers-waste-card", SchoenmackersWasteCard);
 }
 
 window.customCards = window.customCards || [];
-window.customCards.push({
-  type: "schoenmackers-waste-card",
-  name: "Schönmackers Müllkalender",
-  description: "Kompakte Übersicht der nächsten Schönmackers-Abholtermine.",
-  preview: true,
-});
+if (!window.customCards.some((card) => card.type === "schoenmackers-waste-card")) {
+  window.customCards.push({
+    type: "schoenmackers-waste-card",
+    name: "Schönmackers Müllkalender",
+    description: "Kompakte Übersicht der nächsten Schönmackers-Abholtermine.",
+    preview: true,
+  });
+}

@@ -1,5 +1,54 @@
 # Changelog
 
+## 0.5.2
+
+### Korrigiert
+
+- **Abholung morgen:** Der Binary-Sensor berücksichtigt jetzt auch dann den nächsten Abholtag, wenn bereits heute eine Abholung stattfindet.
+- **Erinnerungszustellung:** Eine Erinnerung wird erst als vollständig gesendet gespeichert, wenn alle konfigurierten Zustellziele erfolgreich waren.
+- Fehlgeschlagene Zustellziele werden alle fünf Minuten bis maximal zwei Stunden nach dem geplanten Zeitpunkt erneut versucht. Bereits erfolgreiche Ziele werden nicht doppelt benachrichtigt.
+- Teilzustellungen werden persistent gespeichert und nach einem Neustart fortgesetzt. Das Ereignis `schoenmackers_reminder` wird erst nach vollständiger Zustellung ausgelöst (oder direkt, wenn bewusst keine Benachrichtigungsziele konfiguriert sind).
+
+### Tests
+
+- Regressionstest für gleichzeitige Abholungen heute und morgen.
+- Tests für teilweise fehlgeschlagene Benachrichtigungen, erneute Zustellung und das Vermeiden doppelter Benachrichtigungen.
+
+## 0.5.1
+
+### Neu
+
+- **Erinnerungen:** Über *Einstellungen → Geräte & Dienste → Schönmackers → Konfigurieren* lassen sich Erinnerungen am Vortag und/oder am Abholtag einschalten. Beide Uhrzeiten sind frei wählbar, ebenso die betroffenen Müllarten. Mehrere Müllarten am selben Tag werden zu einer Nachricht zusammengefasst („Morgen wird abgeholt: Restmüll und Papier.“).
+- Ziele: klassische `notify.*`-Dienste (z. B. Companion-App), `notify`-Entitäten und/oder eine persistente Benachrichtigung. Zusätzlich löst jede Erinnerung das Ereignis `schoenmackers_reminder` für eigene Automationen aus.
+- Bereits gesendete Erinnerungen werden gespeichert (keine Doppelmeldungen nach Neustarts). Eine Erinnerung, die in einen Neustart von Home Assistant fiel, wird bis zu 2 Stunden nachgeholt.
+- Schaltfläche **Test-Erinnerung senden** (zeigt den nächsten Termin an alle konfigurierten Ziele).
+- **Übersicht:** Neuer Sensor **Nächste Abholung** (Datum, Tage bis dahin, alle Müllarten dieses Tages und die nächsten 14 Abholtage im Attribut `upcoming`), Binary-Sensoren **Abholung heute** und **Abholung morgen**.
+- Diagnose-Sensoren **Letzter Abgleich** und **Datenquelle** (inkl. letztem Fehler, Anzahl Termine und Hinweis, ob die Quelle adressgenau ist).
+- Nicht erkannte Müllarten erscheinen mit ihrem Originaltitel in Übersicht und Erinnerungen („Sonstige“).
+- Fraktionssensoren werden nur für Müllarten angelegt, die in den Daten vorkommen; neue Müllarten (z. B. Tannenbaum) erscheinen nach dem nächsten Abgleich. Bereits vorhandene Sensoren bleiben bestehen.
+- **Lovelace-Karte:** wird jetzt von der Integration selbst bereitgestellt (kein Kopieren nach `/config/www` mehr nötig), nutzt den Übersichtssensor, hat einen Karten-Editor, die neue Option `entity` und rendert nur noch bei sichtbaren Änderungen neu.
+- Englische Übersetzung.
+
+### Korrigiert
+
+- Sensoren veralteten nach einer Abholung bis zum nächsten Monatsabgleich (und die Karte blendete die Müllart dann aus). Alle datumsabhängigen Entitäten werden jetzt täglich um 00:00:05 Uhr neu berechnet, ohne Netzzugriff.
+- Schlug der Abruf nach einem Neustart in einem neuen Monat fehl, wurde ein vorhandener älterer Cache ignoriert. Er wird jetzt als Rückfall genutzt, und fehlgeschlagene Abgleiche werden alle 3 Stunden wiederholt.
+- Event-UIDs bleiben auch beim ersten Abgleich nach einem Neustart in einem neuen Monat stabil (der alte Cache dient als Vergleichsbasis).
+- Pro Adresse ein eigenes Gerät (bisher eines pro Gemeinde). Mehrere Adressen in derselben Gemeinde kollidieren nicht mehr; das alte Gerät wird nach der Umstellung entfernt. Bestehende Entity-IDs bleiben unverändert.
+- Die Müllart wird zuerst am Titel erkannt; die Beschreibung dient nur noch als Rückfall (vorher konnte z. B. „kein Restabfall“ in der Beschreibung eines Bio-Termins zu Restmüll führen).
+- **PDF-Rückfall für alle Gemeinden:** Die PDFs werden nun für jede Gemeinde auf den Schönmackers-Kalenderseiten gefunden (die fest eingetragenen Links einer einzelnen Gemeinde entfallen). Zuvor wurden Gemeinden mit Umlauten (z. B. Brüggen, Jüchen, Hückelhoven, Hünxe, Nörvenich, Übach-Palenberg, Vettweiß, Zülpich, Bad Münstereifel) nie gefunden, weil Dateinamen `ue`/`oe`/`ae`/`ss` verwenden. „Bedburg“ konnte außerdem das PDF von „Bedburg-Hau“ treffen. Die Suche folgt den Kalenderseiten der Jahre, kennt mehrere PDFs je Gemeinde (Bezirke, Versionen) und wählt nur, wenn die Zuordnung eindeutig ist. PDFs mit `_LVP` (nur Gelbe Tonne) werden gekennzeichnet (`notes`).
+- Der PDF-Rückfall wird nun deutlich gekennzeichnet: Warnung im Log und Attribut `address_specific: false` am Sensor *Datenquelle*, da das PDF Straße und Hausnummer nicht berücksichtigt.
+- PDF- und ICS-Auswertung laufen nicht mehr im Event-Loop (vorher blockierte das PDF-Parsing Home Assistant für einige Sekunden).
+
+### Intern
+
+- Ungenutzten Code entfernt (u. a. `_municipalities_from_html`, `async_get_municipalities`, `_force_refresh`).
+- Zeitzonen über `dt_util` statt direkter `ZoneInfo`-Aufrufe.
+- Manifest: `integration_type`, `issue_tracker`, `loggers`, `dependencies`.
+- Home-Assistant-Konventionen: `ConfigEntry.runtime_data` (statt `hass.data`), Aufräumen über `async_on_unload`, `PARALLEL_UPDATES`, `data_description` im Config-Flow, Dienstliste über `async_services_for_domain`, `target=` für `notify.send_message`, Eintragstitel mit Adresse.
+- CI: hassfest- und HACS-Validierung, Karten-Test, Tests für Coordinator, Erinnerungen und Entitäten.
+
+
 ## 0.5.0
 
 - Einheitliche MDI-Symbole und feste Farben für alle erkannten Müllarten.

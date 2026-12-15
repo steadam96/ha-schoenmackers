@@ -1,6 +1,6 @@
 # Schönmackers Abfallkalender für Home Assistant
 
-**Version 0.5.2 – Erinnerungen und Sensoren verbessert**
+**Version 0.5.3 – HACS-Vorbereitung und Metadaten**
 
 Custom Integration für Home Assistant zum automatischen Abruf des offiziellen Schönmackers-Abfallkalenders.
 
@@ -158,7 +158,11 @@ Das ICS-Formular verwendet einen mehrstufigen Auswahlprozess über das Abfall.IO
 
 ## HACS
 
-Das Repository ist als HACS-Custom-Repository vom Typ **Integration** vorbereitet. Bis zur Aufnahme in den offiziellen HACS-Store kann es über **HACS → ⋮ → Benutzerdefinierte Repositories** hinzugefügt werden.
+Das Repository ist als HACS-Custom-Repository vom Typ **Integration** vorbereitet. Bis zur Aufnahme in den offiziellen HACS-Store kannst du es so hinzufügen:
+
+1. **HACS → ⋮ → Benutzerdefinierte Repositories** öffnen.
+2. `https://github.com/steadam96/ha-schoenmackers` eintragen.
+3. Als Kategorie **Integration** auswählen und hinzufügen.
 
 ## Hinweise
 

@@ -30,8 +30,83 @@
 - Ziele: klassische `notify.*`-Dienste (z. B. Companion-App), `notify`-Entitäten und/oder eine persistente Benachrichtigung. Zusätzlich löst jede Erinnerung das Ereignis `schoenmackers_reminder` für eigene Automationen aus.
 - Bereits gesendete Erinnerungen werden gespeichert (keine Doppelmeldungen nach Neustarts). Eine Erinnerung, die in einen Neustart von Home Assistant fiel, wird bis zu 2 Stunden nachgeholt.
 - Schaltfläche **Test-Erinnerung senden** (zeigt den nächsten Termin an alle konfigurierten Ziele).
-- **Übersicht:** Neuer Sensor **Nächste Abholung** (Datum, Tage bis dahin, alle Müllarten dieses Tages und die nächsten 14 Abholtage im Attribut `upcoming`).
+- **Übersicht:** Neuer Sensor **Nächste Abholung** (Datum, Tage bis dahin, alle Müllarten dieses Tages und die nächsten 14 Abholtage im Attribut `upcoming`), Binary-Sensoren **Abholung heute** und **Abholung morgen**.
+- Diagnose-Sensoren **Letzter Abgleich** und **Datenquelle** (inkl. letztem Fehler, Anzahl Termine und Hinweis, ob die Quelle adressgenau ist).
+- Nicht erkannte Müllarten erscheinen mit ihrem Originaltitel in Übersicht und Erinnerungen („Sonstige“).
+- Fraktionssensoren werden nur für Müllarten angelegt, die in den Daten vorkommen; neue Müllarten (z. B. Tannenbaum) erscheinen nach dem nächsten Abgleich. Bereits vorhandene Sensoren bleiben bestehen.
+- **Lovelace-Karte:** wird jetzt von der Integration selbst bereitgestellt (kein Kopieren nach `/config/www` mehr nötig), nutzt den Übersichtssensor, hat einen Karten-Editor, die neue Option `entity` und rendert nur noch bei sichtbaren Änderungen neu.
+- Englische Übersetzung.
 
 ### Korrigiert
 
-- Wiederholte Zustellungen werden nach Neustarts nicht doppelt angestoßen.
+- Sensoren veralteten nach einer Abholung bis zum nächsten Monatsabgleich (und die Karte blendete die Müllart dann aus). Alle datumsabhängigen Entitäten werden jetzt täglich um 00:00:05 Uhr neu berechnet, ohne Netzzugriff.
+- Schlug der Abruf nach einem Neustart in einem neuen Monat fehl, wurde ein vorhandener älterer Cache ignoriert. Er wird jetzt als Rückfall genutzt, und fehlgeschlagene Abgleiche werden alle 3 Stunden wiederholt.
+- Event-UIDs bleiben auch beim ersten Abgleich nach einem Neustart in einem neuen Monat stabil (der alte Cache dient als Vergleichsbasis).
+- Pro Adresse ein eigenes Gerät (bisher eines pro Gemeinde). Mehrere Adressen in derselben Gemeinde kollidieren nicht mehr; das alte Gerät wird nach der Umstellung entfernt. Bestehende Entity-IDs bleiben unverändert.
+- Die Müllart wird zuerst am Titel erkannt; die Beschreibung dient nur noch als Rückfall (vorher konnte z. B. „kein Restabfall“ in der Beschreibung eines Bio-Termins zu Restmüll führen).
+- **PDF-Rückfall für alle Gemeinden:** Die PDFs werden nun für jede Gemeinde auf den Schönmackers-Kalenderseiten gefunden (die fest eingetragenen Links einer einzelnen Gemeinde entfallen). Zuvor wurden Gemeinden mit Umlauten (z. B. Brüggen, Jüchen, Hückelhoven, Hünxe, Nörvenich, Übach-Palenberg, Vettweiß, Zülpich, Bad Münstereifel) nie gefunden, weil Dateinamen `ue`/`oe`/`ae`/`ss` verwenden. „Bedburg“ konnte außerdem das PDF von „Bedburg-Hau“ treffen. Die Suche folgt den Kalenderseiten der Jahre, kennt mehrere PDFs je Gemeinde (Bezirke, Versionen) und wählt nur, wenn die Zuordnung eindeutig ist. PDFs mit `_LVP` (nur Gelbe Tonne) werden gekennzeichnet (`notes`).
+- Der PDF-Rückfall wird nun deutlich gekennzeichnet: Warnung im Log und Attribut `address_specific: false` am Sensor *Datenquelle*, da das PDF Straße und Hausnummer nicht berücksichtigt.
+- PDF- und ICS-Auswertung laufen nicht mehr im Event-Loop (vorher blockierte das PDF-Parsing Home Assistant für einige Sekunden).
+
+### Intern
+
+- Ungenutzten Code entfernt (u. a. `_municipalities_from_html`, `async_get_municipalities`, `_force_refresh`).
+- Zeitzonen über `dt_util` statt direkter `ZoneInfo`-Aufrufe.
+- Manifest: `integration_type`, `issue_tracker`, `loggers`, `dependencies`.
+- Home-Assistant-Konventionen: `ConfigEntry.runtime_data` (statt `hass.data`), Aufräumen über `async_on_unload`, `PARALLEL_UPDATES`, `data_description` im Config-Flow, Dienstliste über `async_services_for_domain`, `target=` für `notify.send_message`, Eintragstitel mit Adresse.
+- CI: hassfest- und HACS-Validierung, Karten-Test, Tests für Coordinator, Erinnerungen und Entitäten.
+
+
+## 0.5.0
+
+- Einheitliche MDI-Symbole und feste Farben für alle erkannten Müllarten.
+- Sensoren stellen `waste_key`, `icon` und `color` als Attribute bereit.
+- Neue optionale Lovelace-Karte mit kompakter Gruppierung der Abholtage.
+- Mehrere Müllarten am gleichen Tag werden in einer Zeile dargestellt.
+- Karte erkennt die Schönmackers-Sensoren automatisch und kann optional auf eine Gemeinde oder Entity-Liste eingeschränkt werden.
+- Die Custom Card wird in dieser Version separat nach `/config/www` kopiert; HACS-Frontend-Verteilung folgt später.
+
+## 0.4.3
+
+- Aktualisierung nicht mehr alle 12 Stunden, sondern am ersten Tag jedes Monats um 04:00 Uhr (lokale Home-Assistant-Zeitzone).
+- Kein periodisches Polling durch den DataUpdateCoordinator; der monatliche Lauf wird über einen einmaligen Zeit-Callback geplant.
+- Der letzte erfolgreiche Kalenderexport wird in Home Assistant gespeichert und innerhalb desselben Monats bei Neustarts wiederverwendet.
+- Kalendertermine werden anhand von Abfallart und Abholzeit dedupliziert.
+- Bestehende Event-UIDs bleiben bei unveränderten Terminen erhalten, auch wenn Schönmackers bei einem neuen Export andere UIDs liefert.
+- Änderungen, Neuzugänge und entfallene Termine werden protokolliert.
+- Unveränderte Daten lösen keine unnötigen Entity-State-Updates aus.
+- Bei fehlgeschlagenem Monatsabgleich bleiben die zuletzt erfolgreich geladenen Termine verfügbar.
+
+## 0.4.2
+
+- Erkennt den in Home Assistant beobachteten HTTP-403 beim Abfall.IO-Bootstrap.
+- Nutzt in diesem Fall den tatsächlichen Schönmackers-Widget-Endpunkt, der im Browser-HAR beim erfolgreichen init-POST bestätigt wurde.
+- Ergänzt den im HAR beobachteten Browser-User-Agent für API-Aufrufe.
+- Dynamische Widget-Erkennung bleibt bevorzugt; Fallback wird nur genutzt, wenn der Bootstrap blockiert oder unvollständig ist.
+
+## 0.4.1
+
+- API-Anfragen verwenden den im Browser bestätigten Referer https://www.schoenmackers.de/.
+- Keine Gemeinde- oder Adress-IDs werden fest codiert.
+
+## 0.4.0
+
+- Abfall.IO-Widget-Aufbau und AJAX-Ablauf aus einer vollständigen Schönmackers-HAR-Aufzeichnung abgeleitet.
+- Gemeindeauswahl dynamisch aus dem geladenen Widget-Formular.
+- Mehrstufige Auswahl von Ortsteil, Straße/Abfuhrbezirk und Hausnummer.
+- Formularstatus wird zwischen den AJAX-Schritten mitgeführt.
+- ICS-Datei wird mit export_ics als text/calendar geladen.
+- Alle vom Widget angebotenen Kalenderjahre werden importiert.
+
+## 0.3.0
+
+- Vektorfarbmarkierungen in mehrspaltigen PDF-Kalendern auswerten.
+- Bessere Fehlermeldungen für Download- und Parserfehler.
+
+## 0.2.0
+
+- PDF-Fallback ergänzt und mehrspaltige Text-/Layoutauswertung verbessert.
+
+## 0.1.0
+
+- Erste Entwicklungsfassung mit ICS-/PDF-Parser, Kalender und Sensoren.

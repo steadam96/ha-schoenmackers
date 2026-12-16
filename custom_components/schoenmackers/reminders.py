@@ -168,7 +168,7 @@ def _rotation_cycle_start(
         return start_date
     if mode == "weekly":
         assert first_weekday is not None
-        return first_weekday + timedelta(days=cycle * 7)
+        return first_weekday + timedelta(days=(cycle - 1) * 7)
 
     month_index = start_date.year * 12 + start_date.month - 1 + cycle
     return date(month_index // 12, month_index % 12 + 1, 1)
@@ -220,7 +220,12 @@ def rotation_status(options: Mapping[str, object], today: date) -> dict[str, obj
             weekday = start_date.weekday()
         if not 0 <= weekday <= 6:
             weekday = start_date.weekday()
+        # The start party owns the start date. The first handover is the first
+        # selected weekday strictly after that date; matching weekdays mean
+        # the first handover is one week later.
         days_until_weekday = (weekday - start_date.weekday()) % 7
+        if days_until_weekday == 0:
+            days_until_weekday = 7
         first_weekday = start_date + timedelta(days=days_until_weekday)
 
     result: dict[str, object] = {
@@ -251,7 +256,11 @@ def rotation_status(options: Mapping[str, object], today: date) -> dict[str, obj
 
     if mode == "weekly":
         assert first_weekday is not None
-        cycle = max(0, (today - first_weekday).days // 7)
+        cycle = (
+            0
+            if today < first_weekday
+            else 1 + (today - first_weekday).days // 7
+        )
     else:
         cycle = (
             (today.year - start_date.year) * 12

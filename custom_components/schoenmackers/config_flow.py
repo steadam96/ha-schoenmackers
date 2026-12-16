@@ -314,7 +314,7 @@ class SchoenmackersOptionsFlow(config_entries.OptionsFlow):
                 ),
                 vol.Optional(CONF_ROTATION_MY_PARTY): SelectSelector(
                     SelectSelectorConfig(
-                        options=[{"value": number, "label": f"Partei {number}"} for number in range(1, 21)],
+                        options=[{"value": str(number), "label": f"Partei {number}"} for number in range(1, 21)],
                         mode=SelectSelectorMode.DROPDOWN,
                     )
                 ),
@@ -358,8 +358,8 @@ class SchoenmackersOptionsFlow(config_entries.OptionsFlow):
             CONF_NOTIFY_PERSISTENT: False,
             CONF_ROTATION_ENABLED: False,
             CONF_ROTATION_PARTY_COUNT: 3,
-            CONF_ROTATION_MY_PARTY: 1,
-            CONF_ROTATION_START_PARTY: 1,
+            CONF_ROTATION_MY_PARTY: "1",
+            CONF_ROTATION_START_PARTY: "1",
             CONF_ROTATION_MODE: "monthly",
             CONF_ROTATION_START_DATE: dt_util.now().date().isoformat(),
             CONF_ROTATION_WEEKDAY: 2,

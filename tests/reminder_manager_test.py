@@ -12,7 +12,7 @@ load_package()
 
 from custom_components.schoenmackers.ics_parser import WasteEvent  # noqa: E402
 from custom_components.schoenmackers.reminder_manager import ReminderManager  # noqa: E402
-from custom_components.schoenmackers.reminders import rotation_is_my_turn, rotation_status  # noqa: E402
+from custom_components.schoenmackers.reminders import Reminder, rotation_is_my_turn, rotation_status  # noqa: E402
 
 TZ = ha_stubs.TZ
 CoreState = sys.modules["homeassistant.core"].CoreState

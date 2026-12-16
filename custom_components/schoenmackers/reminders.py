@@ -160,35 +160,59 @@ def build_message(
     return title, message
 
 
-def rotation_is_my_turn(options: Mapping[str, object], pickup_day: date) -> bool:
-    """Return whether this pickup date belongs to the configured household party."""
+def _rotation_cycle_start(
+    start_date: date, mode: str, cycle: int, first_weekday: date | None = None
+) -> date:
+    """Return the first date of a rotation cycle."""
+    if cycle <= 0:
+        return start_date
+    if mode == "weekly":
+        assert first_weekday is not None
+        return first_weekday + timedelta(days=cycle * 7)
+
+    month_index = start_date.year * 12 + start_date.month - 1 + cycle
+    return date(month_index // 12, month_index % 12 + 1, 1)
+
+
+def rotation_status(options: Mapping[str, object], today: date) -> dict[str, object]:
+    """Describe the active party and the next dates in the configured rotation.
+
+    The same cycle calculation is used by the reminder gate and the status sensor
+    so the visible status can never disagree with reminder eligibility.
+    """
     if not options.get(CONF_ROTATION_ENABLED):
-        return True
+        return {"enabled": False, "valid": True, "is_my_turn": True}
 
     try:
         party_count = int(options.get(CONF_ROTATION_PARTY_COUNT, 3))
         my_party = int(options.get(CONF_ROTATION_MY_PARTY, 1))
         start_party = int(options.get(CONF_ROTATION_START_PARTY, 1))
     except (TypeError, ValueError):
-        return True
+        return {"enabled": True, "valid": False, "is_my_turn": True}
     if (
         party_count < 2
         or not (1 <= my_party <= party_count)
         or not (1 <= start_party <= party_count)
     ):
-        return True
+        return {"enabled": True, "valid": False, "is_my_turn": True}
 
     raw_start = options.get(CONF_ROTATION_START_DATE)
     try:
-        start_date = (
-            raw_start if isinstance(raw_start, date) else date.fromisoformat(str(raw_start))
-        )
+        if isinstance(raw_start, datetime):
+            start_date = raw_start.date()
+        elif isinstance(raw_start, date):
+            start_date = raw_start
+        else:
+            start_date = date.fromisoformat(str(raw_start))
     except (TypeError, ValueError):
-        return True
-    if pickup_day < start_date:
-        return False
+        return {"enabled": True, "valid": False, "is_my_turn": True}
 
     mode = str(options.get(CONF_ROTATION_MODE, "monthly"))
+    if mode not in {"monthly", "weekly"}:
+        mode = "monthly"
+
+    first_weekday = None
+    weekday = None
     if mode == "weekly":
         try:
             weekday = int(options.get(CONF_ROTATION_WEEKDAY, start_date.weekday()))
@@ -196,15 +220,69 @@ def rotation_is_my_turn(options: Mapping[str, object], pickup_day: date) -> bool
             weekday = start_date.weekday()
         if not 0 <= weekday <= 6:
             weekday = start_date.weekday()
-        days_until_change = (weekday - start_date.weekday()) % 7
-        first_change = start_date + timedelta(days=days_until_change)
-        cycle = max(0, (pickup_day - first_change).days // 7)
+        days_until_weekday = (weekday - start_date.weekday()) % 7
+        first_weekday = start_date + timedelta(days=days_until_weekday)
+
+    result: dict[str, object] = {
+        "enabled": True,
+        "valid": True,
+        "mode": mode,
+        "party_count": party_count,
+        "my_party": my_party,
+        "start_party": start_party,
+        "start_date": start_date,
+        "weekday": weekday,
+    }
+
+    if today < start_date:
+        target_cycle = (my_party - start_party) % party_count
+        result.update(
+            {
+                "active_party": None,
+                "is_my_turn": False,
+                "next_change": start_date,
+                "my_turn_since": None,
+                "next_my_turn": _rotation_cycle_start(
+                    start_date, mode, target_cycle, first_weekday
+                ),
+            }
+        )
+        return result
+
+    if mode == "weekly":
+        assert first_weekday is not None
+        cycle = max(0, (today - first_weekday).days // 7)
     else:
         cycle = (
-            (pickup_day.year - start_date.year) * 12
-            + pickup_day.month
+            (today.year - start_date.year) * 12
+            + today.month
             - start_date.month
         )
 
     active_party = ((start_party - 1 + cycle) % party_count) + 1
-    return active_party == my_party
+    is_my_turn = active_party == my_party
+    cycle_start = _rotation_cycle_start(start_date, mode, cycle, first_weekday)
+    next_my_cycle = cycle + ((my_party - active_party) % party_count)
+    if is_my_turn:
+        # "next_my_turn" means the next future turn, not the current one.
+        next_my_cycle += party_count
+
+    result.update(
+        {
+            "active_party": active_party,
+            "is_my_turn": is_my_turn,
+            "next_change": _rotation_cycle_start(
+                start_date, mode, cycle + 1, first_weekday
+            ),
+            "my_turn_since": cycle_start if is_my_turn else None,
+            "next_my_turn": _rotation_cycle_start(
+                start_date, mode, next_my_cycle, first_weekday
+            ),
+        }
+    )
+    return result
+
+
+def rotation_is_my_turn(options: Mapping[str, object], pickup_day: date) -> bool:
+    """Return whether this pickup date belongs to the configured household party."""
+    return bool(rotation_status(options, pickup_day).get("is_my_turn", True))

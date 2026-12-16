@@ -17,9 +17,6 @@ from .const import (
     CONF_REMINDER_WASTE_TYPES,
     DEFAULT_DAY_TIME,
     DEFAULT_EVE_TIME,
-)
-from .schedule import PickupItem, join_names
-from .const import (
     CONF_ROTATION_ENABLED,
     CONF_ROTATION_PARTY_COUNT,
     CONF_ROTATION_MY_PARTY,
@@ -28,6 +25,7 @@ from .const import (
     CONF_ROTATION_START_DATE,
     CONF_ROTATION_WEEKDAY,
 )
+from .schedule import PickupItem, join_names
 
 CATCH_UP_GRACE = timedelta(hours=2)
 _SENT_RETENTION_DAYS = 7
@@ -173,12 +171,18 @@ def rotation_is_my_turn(options: Mapping[str, object], pickup_day: date) -> bool
         start_party = int(options.get(CONF_ROTATION_START_PARTY, 1))
     except (TypeError, ValueError):
         return True
-    if party_count < 2 or not (1 <= my_party <= party_count) or not (1 <= start_party <= party_count):
+    if (
+        party_count < 2
+        or not (1 <= my_party <= party_count)
+        or not (1 <= start_party <= party_count)
+    ):
         return True
 
     raw_start = options.get(CONF_ROTATION_START_DATE)
     try:
-        start_date = raw_start if isinstance(raw_start, date) else date.fromisoformat(str(raw_start))
+        start_date = (
+            raw_start if isinstance(raw_start, date) else date.fromisoformat(str(raw_start))
+        )
     except (TypeError, ValueError):
         return True
     if pickup_day < start_date:
@@ -196,7 +200,11 @@ def rotation_is_my_turn(options: Mapping[str, object], pickup_day: date) -> bool
         first_change = start_date + timedelta(days=days_until_change)
         cycle = max(0, (pickup_day - first_change).days // 7)
     else:
-        cycle = (pickup_day.year - start_date.year) * 12 + pickup_day.month - start_date.month
+        cycle = (
+            (pickup_day.year - start_date.year) * 12
+            + pickup_day.month
+            - start_date.month
+        )
 
     active_party = ((start_party - 1 + cycle) % party_count) + 1
     return active_party == my_party

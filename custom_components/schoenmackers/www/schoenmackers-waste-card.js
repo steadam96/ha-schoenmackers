@@ -776,8 +776,9 @@ class SchoenmackersStatusCard extends HTMLElement {
       } else if (attributes.valid === false) {
         detail = "Bitte die Rotationseinstellungen prüfen.";
       } else if (attributes.is_my_turn === true) {
-        detail = attributes.my_turn_since
-          ? "Du bist seit " + schoenmackersFormatDate(schoenmackersParseDate(attributes.my_turn_since)) + " zuständig."
+        const since = schoenmackersParseDate(attributes.my_turn_since);
+        detail = since
+          ? "Du bist seit " + schoenmackersFormatDate(since) + " zuständig."
           : "Deine Partei ist aktuell zuständig.";
       } else if (attributes.next_my_turn) {
         const next = schoenmackersParseDate(attributes.next_my_turn);

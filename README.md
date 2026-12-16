@@ -1,6 +1,6 @@
 # Schönmackers Abfallkalender für Home Assistant
 
-**Version 0.5.4 – HACS-Veröffentlichungsvorbereitung**
+**Version 0.5.5 – Zuständigkeitsrotation**
 
 Custom Integration für Home Assistant zum automatischen Abruf des offiziellen Schönmackers-Abfallkalenders.
 
@@ -18,6 +18,7 @@ Custom Integration für Home Assistant zum automatischen Abruf des offiziellen S
 - Kalenderdaten werden persistent zwischengespeichert, damit Neustarts keine unnötigen Downloads auslösen
 - Bei fehlgeschlagenem Abruf bleiben die zuletzt gültigen Termine aktiv
 - Erinnerungen am Vortag und/oder am Abholtag, mit frei wählbaren Uhrzeiten und Müllarten
+- Optionale Zuständigkeitsrotation für Mehrparteienhäuser: monatlich oder wöchentlich, mit frei wählbarer Partei, Startdatum und (bei wöchentlichem Wechsel) Wochentag
 - Übersichtssensor „Nächste Abholung“ sowie „Abholung heute“ / „Abholung morgen“
 - Diagnose-Sensoren zu Datenquelle und letztem Abgleich
 - Optionale, kompakte Lovelace-Karte (wird von der Integration selbst bereitgestellt)
@@ -76,6 +77,15 @@ Außerdem wählbar:
 - **Persistente Benachrichtigung** in der Home-Assistant-Oberfläche.
 
 Mehrere Müllarten am selben Tag werden zu einer Nachricht zusammengefasst. Jede Erinnerung wird pro Abholtag nur einmal vollständig zugestellt, auch nach einem Neustart. Fehlgeschlagene Ziele werden alle fünf Minuten erneut versucht (maximal zwei Stunden); bereits erfolgreiche Ziele werden dabei übersprungen. Teilzustellungen werden gespeichert. Fällt eine Erinnerung in einen Neustart von Home Assistant, wird sie bis zu zwei Stunden danach nachgeholt. Mit der Schaltfläche *Test-Erinnerung senden* kannst du die Ziele ausprobieren.
+
+### Zuständigkeitsrotation
+
+Für Mehrparteienhäuser kann optional eine Rotation aktiviert werden. Die Parteien werden neutral als **Partei 1**, **Partei 2** usw. nummeriert. Du stellst die Anzahl der Parteien, deine eigene Partei, die zuerst zuständige Partei und ein Startdatum ein. Die eigene Partei ist über das Feld **Meine Partei (Nummer)** eindeutig gekennzeichnet.
+
+- **Monatlich:** Die Zuständigkeit wechselt am ersten Tag jedes Monats.
+- **Wöchentlich:** Die Zuständigkeit wechselt am ausgewählten Wochentag um 00:00 Uhr. Das Startdatum legt fest, ab wann die Rotation gilt; der erste Wechsel erfolgt am gewählten Wochentag am oder nach diesem Datum.
+
+Die Rotation wird anhand des tatsächlichen Abholdatums geprüft. Sie steuert ausschließlich, ob die bestehenden Erinnerungen ausgelöst werden. Müllart-Auswahl, Erinnerungszeiten, Benachrichtigungsdienste, Benachrichtigungs-Entitäten und persistente Benachrichtigungen bleiben unverändert. Die Test-Erinnerung funktioniert weiterhin unabhängig von der Rotation.
 
 ### Ereignis für eigene Automationen
 

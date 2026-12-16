@@ -20,6 +20,7 @@ Custom Integration für Home Assistant zum automatischen Abruf des offiziellen S
 - Erinnerungen am Vortag und/oder am Abholtag, mit frei wählbaren Uhrzeiten und Müllarten
 - Optionale Zuständigkeitsrotation für Mehrparteienhäuser: monatlich oder wöchentlich, mit frei wählbarer Partei, Startdatum und (bei wöchentlichem Wechsel) Wochentag
 - Übersichtssensor „Nächste Abholung“ sowie „Abholung heute“ / „Abholung morgen“
+- Zuständigkeits-Sensor: zeigt die aktuell verantwortliche Partei, deine eigene Zuständigkeit und den nächsten eigenen Turn
 - Diagnose-Sensoren zu Datenquelle und letztem Abgleich
 - Optionale, kompakte Lovelace-Karte (wird von der Integration selbst bereitgestellt)
 
@@ -84,6 +85,8 @@ Für Mehrparteienhäuser kann optional eine Rotation aktiviert werden. Die Parte
 
 - **Monatlich:** Die Zuständigkeit wechselt am ersten Tag jedes Monats.
 - **Wöchentlich:** Die Zuständigkeit wechselt am ausgewählten Wochentag um 00:00 Uhr. Das Startdatum legt fest, ab wann die Rotation gilt; der erste Wechsel erfolgt am gewählten Wochentag am oder nach diesem Datum.
+
+Der Sensor **Zuständigkeit** zeigt die aktuell verantwortliche Partei. Seine Attribute enthalten unter anderem deine eigene Partei, `is_my_turn`, den nächsten Wechsel (`next_change`) und den Beginn deiner nächsten Zuständigkeit (`next_my_turn`).
 
 Die Rotation wird anhand des tatsächlichen Abholdatums geprüft. Sie steuert ausschließlich, ob die bestehenden Erinnerungen ausgelöst werden. Müllart-Auswahl, Erinnerungszeiten, Benachrichtigungsdienste, Benachrichtigungs-Entitäten und persistente Benachrichtigungen bleiben unverändert. Die Test-Erinnerung funktioniert weiterhin unabhängig von der Rotation.
 

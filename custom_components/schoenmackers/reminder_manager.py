@@ -25,6 +25,7 @@ from .reminders import (
     prune_sent,
     sent_key,
     target_date,
+    rotation_is_my_turn,
 )
 from .schedule import (
     PickupItem,
@@ -162,6 +163,9 @@ class ReminderManager:
     ) -> bool:
         """Send once per pickup day; failed destinations are retried independently."""
         pickup_day = target_date(today, reminder)
+        # Evaluate against the pickup date so retries and catch-up use the same party.
+        if not rotation_is_my_turn(self.entry.options, pickup_day):
+            return False
         key = sent_key(reminder, pickup_day)
         if key in self._sent or key in self._in_flight:
             return False

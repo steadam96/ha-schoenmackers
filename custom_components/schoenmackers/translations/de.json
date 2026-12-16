@@ -88,6 +88,9 @@
           "rotation_weekday": "Die Zuständigkeit wechselt um 00:00 Uhr an diesem Wochentag. Wird nur bei wöchentlicher Rotation verwendet."
         }
       }
+    },
+    "error": {
+      "invalid_rotation": "Die eigene und die erste zuständige Partei müssen innerhalb der eingestellten Anzahl von Parteien liegen."
     }
   },
   "entity": {

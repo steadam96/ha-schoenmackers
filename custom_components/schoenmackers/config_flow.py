@@ -13,6 +13,9 @@ from homeassistant.util import dt as dt_util
 from homeassistant.helpers.selector import (
     BooleanSelector,
     DateSelector,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     EntitySelector,
     EntitySelectorConfig,
     SelectSelector,
@@ -320,7 +323,7 @@ class SchoenmackersOptionsFlow(config_entries.OptionsFlow):
                 ),
                 vol.Optional(CONF_ROTATION_START_PARTY): SelectSelector(
                     SelectSelectorConfig(
-                        options=[{"value": number, "label": f"Partei {number}"} for number in range(1, 21)],
+                        options=[{"value": str(number), "label": f"Partei {number}"} for number in range(1, 21)],
                         mode=SelectSelectorMode.DROPDOWN,
                     )
                 ),

@@ -12,6 +12,7 @@ load_package()
 
 from custom_components.schoenmackers.ics_parser import WasteEvent  # noqa: E402
 from custom_components.schoenmackers.reminder_manager import ReminderManager  # noqa: E402
+from custom_components.schoenmackers.reminders import rotation_is_my_turn  # noqa: E402
 
 TZ = ha_stubs.TZ
 CoreState = sys.modules["homeassistant.core"].CoreState
@@ -51,6 +52,28 @@ async def run(callback, when):
 
 
 async def main():
+    # --- Zuständigkeitsrotation: monatlich und wöchentlich, anhand des Abholdatums
+    monthly = {
+        "rotation_enabled": True, "rotation_party_count": 3,
+        "rotation_my_party": 2, "rotation_start_party": 2,
+        "rotation_mode": "monthly", "rotation_start_date": "2027-01-01",
+    }
+    assert rotation_is_my_turn(monthly, date(2027, 1, 31))
+    assert not rotation_is_my_turn(monthly, date(2027, 2, 1))
+    assert rotation_is_my_turn(monthly, date(2027, 4, 1))
+    assert not rotation_is_my_turn(monthly, date(2026, 12, 31))
+
+    weekly = {
+        "rotation_enabled": True, "rotation_party_count": 3,
+        "rotation_my_party": 2, "rotation_start_party": 1,
+        "rotation_mode": "weekly", "rotation_start_date": "2027-01-06",
+        "rotation_weekday": 2,
+    }
+    assert not rotation_is_my_turn(weekly, date(2027, 1, 6))
+    assert rotation_is_my_turn(weekly, date(2027, 1, 13))
+    assert not rotation_is_my_turn(weekly, date(2027, 1, 20))
+    assert rotation_is_my_turn({"rotation_enabled": False}, date(2027, 1, 6))
+
     # --- nichts aktiviert: keine Timer
     m, _ = make({})
     await m.async_start()

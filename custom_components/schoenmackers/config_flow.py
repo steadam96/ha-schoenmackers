@@ -318,11 +318,17 @@ class SchoenmackersOptionsFlow(config_entries.OptionsFlow):
                 vol.Optional(CONF_ROTATION_PARTY_COUNT): NumberSelector(
                     NumberSelectorConfig(min=2, max=20, step=1, mode=NumberSelectorMode.BOX)
                 ),
-                vol.Optional(CONF_ROTATION_MY_PARTY): NumberSelector(
-                    NumberSelectorConfig(min=1, max=20, step=1, mode=NumberSelectorMode.BOX)
+                vol.Optional(CONF_ROTATION_MY_PARTY): SelectSelector(
+                    SelectSelectorConfig(
+                        options=[{"value": number, "label": f"Partei {number}"} for number in range(1, 21)],
+                        mode=SelectSelectorMode.DROPDOWN,
+                    )
                 ),
-                vol.Optional(CONF_ROTATION_START_PARTY): NumberSelector(
-                    NumberSelectorConfig(min=1, max=20, step=1, mode=NumberSelectorMode.BOX)
+                vol.Optional(CONF_ROTATION_START_PARTY): SelectSelector(
+                    SelectSelectorConfig(
+                        options=[{"value": number, "label": f"Partei {number}"} for number in range(1, 21)],
+                        mode=SelectSelectorMode.DROPDOWN,
+                    )
                 ),
                 vol.Optional(CONF_ROTATION_MODE): SelectSelector(
                     SelectSelectorConfig(

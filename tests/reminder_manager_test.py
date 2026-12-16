@@ -97,6 +97,32 @@ async def main():
     assert weekly_second_party["is_my_turn"] is True
     assert weekly_second_party["next_my_turn"] == date(2027, 2, 3)
 
+    # Wenn der Starttag nicht dem gewählten Wechseltag entspricht,
+    # erfolgt der erste Wechsel am ersten gewählten Wochentag danach.
+    weekly_from_thursday = {
+        "rotation_enabled": True, "rotation_party_count": 3,
+        "rotation_my_party": 2, "rotation_start_party": 1,
+        "rotation_mode": "weekly", "rotation_start_date": "2027-01-07",
+        "rotation_weekday": 2,
+    }
+    assert not rotation_is_my_turn(weekly_from_thursday, date(2027, 1, 12))
+    assert rotation_is_my_turn(weekly_from_thursday, date(2027, 1, 13))
+    assert rotation_status(weekly_from_thursday, date(2027, 1, 12))["next_my_turn"] == date(2027, 1, 13)
+
+    # Jeder Wochentag ist ein gültiger, eigenständiger Wechselzeitpunkt.
+    start = date(2027, 1, 1)  # Freitag
+    for selected_weekday in range(7):
+        options = {
+            "rotation_enabled": True, "rotation_party_count": 3,
+            "rotation_my_party": 2, "rotation_start_party": 1,
+            "rotation_mode": "weekly", "rotation_start_date": start.isoformat(),
+            "rotation_weekday": str(selected_weekday),
+        }
+        offset = (selected_weekday - start.weekday()) % 7 or 7
+        handover = start + timedelta(days=offset)
+        assert not rotation_is_my_turn(options, handover - timedelta(days=1))
+        assert rotation_is_my_turn(options, handover)
+
     # --- nichts aktiviert: keine Timer
     m, _ = make({})
     await m.async_start()

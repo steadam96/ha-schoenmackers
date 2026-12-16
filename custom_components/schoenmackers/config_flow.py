@@ -12,6 +12,10 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 from homeassistant.helpers.selector import (
     BooleanSelector,
+    DateSelector,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     EntitySelector,
     EntitySelectorConfig,
     SelectSelector,
@@ -36,6 +40,13 @@ from .const import (
     CONF_REMINDER_EVE_ENABLED,
     CONF_REMINDER_EVE_TIME,
     CONF_REMINDER_WASTE_TYPES,
+    CONF_ROTATION_ENABLED,
+    CONF_ROTATION_PARTY_COUNT,
+    CONF_ROTATION_MY_PARTY,
+    CONF_ROTATION_START_PARTY,
+    CONF_ROTATION_MODE,
+    CONF_ROTATION_START_DATE,
+    CONF_ROTATION_WEEKDAY,
     CONF_STREET,
     CONF_STREET_ID,
     DEFAULT_DAY_TIME,
@@ -303,6 +314,40 @@ class SchoenmackersOptionsFlow(config_entries.OptionsFlow):
                     EntitySelectorConfig(domain="notify", multiple=True)
                 ),
                 vol.Optional(CONF_NOTIFY_PERSISTENT): BooleanSelector(),
+                vol.Optional(CONF_ROTATION_ENABLED): BooleanSelector(),
+                vol.Optional(CONF_ROTATION_PARTY_COUNT): NumberSelector(
+                    NumberSelectorConfig(min=2, max=20, step=1, mode=NumberSelectorMode.BOX)
+                ),
+                vol.Optional(CONF_ROTATION_MY_PARTY): NumberSelector(
+                    NumberSelectorConfig(min=1, max=20, step=1, mode=NumberSelectorMode.BOX)
+                ),
+                vol.Optional(CONF_ROTATION_START_PARTY): NumberSelector(
+                    NumberSelectorConfig(min=1, max=20, step=1, mode=NumberSelectorMode.BOX)
+                ),
+                vol.Optional(CONF_ROTATION_MODE): SelectSelector(
+                    SelectSelectorConfig(
+                        options=[
+                            {"value": "monthly", "label": "Monatlich"},
+                            {"value": "weekly", "label": "Wöchentlich"},
+                        ],
+                        mode=SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Optional(CONF_ROTATION_START_DATE): DateSelector(),
+                vol.Optional(CONF_ROTATION_WEEKDAY): SelectSelector(
+                    SelectSelectorConfig(
+                        options=[
+                            {"value": 0, "label": "Montag"},
+                            {"value": 1, "label": "Dienstag"},
+                            {"value": 2, "label": "Mittwoch"},
+                            {"value": 3, "label": "Donnerstag"},
+                            {"value": 4, "label": "Freitag"},
+                            {"value": 5, "label": "Samstag"},
+                            {"value": 6, "label": "Sonntag"},
+                        ],
+                        mode=SelectSelectorMode.DROPDOWN,
+                    )
+                ),
             }
         )
         suggested = {
@@ -311,6 +356,13 @@ class SchoenmackersOptionsFlow(config_entries.OptionsFlow):
             CONF_REMINDER_DAY_ENABLED: False,
             CONF_REMINDER_DAY_TIME: DEFAULT_DAY_TIME,
             CONF_NOTIFY_PERSISTENT: False,
+            CONF_ROTATION_ENABLED: False,
+            CONF_ROTATION_PARTY_COUNT: 3,
+            CONF_ROTATION_MY_PARTY: 1,
+            CONF_ROTATION_START_PARTY: 1,
+            CONF_ROTATION_MODE: "monthly",
+            CONF_ROTATION_START_DATE: dt_util.now().date().isoformat(),
+            CONF_ROTATION_WEEKDAY: 2,
             **options,
         }
         return self.async_show_form(

@@ -16,6 +16,7 @@ from .const import DOMAIN, UPCOMING_PICKUP_DAYS, WASTE_TYPES
 from .coordinator import SchoenmackersConfigEntry, SchoenmackersCoordinator
 from .entity import SchoenmackersEntity
 from .schedule import event_date, join_names
+from .reminders import rotation_status
 
 
 PARALLEL_UPDATES = 0
@@ -30,6 +31,7 @@ async def async_setup_entry(
             SchoenmackersNextPickupSensor(coordinator),
             SchoenmackersLastCheckSensor(coordinator),
             SchoenmackersSourceSensor(coordinator),
+            SchoenmackersRotationSensor(coordinator, entry),
         ]
     )
 
@@ -155,6 +157,52 @@ class SchoenmackersNextPickupSensor(SchoenmackersEntity, SensorEntity):
                     "colors": [item.color for item in first.items],
                 }
             )
+        return attrs
+
+
+class SchoenmackersRotationSensor(SchoenmackersEntity, SensorEntity):
+    """Show which household party is currently responsible for the bins."""
+
+    _attr_translation_key = "responsibility_rotation"
+    _attr_icon = "mdi:account-switch"
+
+    def __init__(self, coordinator: SchoenmackersCoordinator, entry: SchoenmackersConfigEntry) -> None:
+        super().__init__(coordinator)
+        self.entry = entry
+        self._attr_unique_id = f"{coordinator.unique_suffix}_responsibility_rotation"
+
+    def _status(self) -> dict[str, object]:
+        return rotation_status(self.entry.options, self.today)
+
+    @property
+    def native_value(self) -> str:
+        status = self._status()
+        if not status.get("enabled"):
+            return "Deaktiviert"
+        if not status.get("valid"):
+            return "Konfiguration prüfen"
+        active_party = status.get("active_party")
+        if active_party is None:
+            start_date = status.get("start_date")
+            if isinstance(start_date, date):
+                return f"Startet am {start_date.strftime('%d.%m.%Y')}"
+            return "Noch nicht gestartet"
+        if status.get("is_my_turn"):
+            return "Du bist zuständig"
+        return f"Partei {active_party}"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        status = self._status()
+        attrs: dict[str, Any] = {
+            key: value
+            for key, value in status.items()
+            if key not in {"start_date", "next_change", "my_turn_since", "next_my_turn"}
+        }
+        for key in ("start_date", "next_change", "my_turn_since", "next_my_turn"):
+            value = status.get(key)
+            if isinstance(value, date):
+                attrs[key] = value.isoformat()
         return attrs
 
 

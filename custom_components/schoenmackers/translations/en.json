@@ -57,8 +57,8 @@
   "options": {
     "step": {
       "init": {
-        "title": "Reminders",
-        "description": "Reminders the evening before and/or on the pickup day. Times and waste types are freely selectable. Every reminder also fires the `schoenmackers_reminder` event for your own automations. Use the \"Send test reminder\" button to try your targets.",
+        "title": "Reminders and responsibility",
+        "description": "Configure pickup reminders and, optionally, a rotating household responsibility. Existing waste-type filters and notification targets remain unchanged.",
         "data": {
           "reminder_eve_enabled": "Reminder the day before",
           "reminder_eve_time": "Time the day before",
@@ -67,13 +67,25 @@
           "reminder_waste_types": "Waste types",
           "notify_services": "Notification services",
           "notify_entities": "Notification entities",
-          "notify_persistent": "Persistent notification in Home Assistant"
+          "notify_persistent": "Persistent notification in Home Assistant",
+          "rotation_enabled": "Enable responsibility rotation",
+          "rotation_party_count": "Number of parties",
+          "rotation_my_party": "My party number",
+          "rotation_start_party": "First responsible party",
+          "rotation_mode": "Rotation interval",
+          "rotation_start_date": "Rotation start date",
+          "rotation_weekday": "Weekly changeover weekday"
         },
         "data_description": {
           "reminder_waste_types": "Only remind for these waste types. Leave empty for all.",
           "notify_services": "Classic notify services, e.g. the companion app (notify.mobile_app_…).",
           "notify_entities": "notify entities (service notify.send_message).",
-          "notify_persistent": "Also shows the reminder in the Home Assistant UI."
+          "notify_persistent": "Also shows the reminder in the Home Assistant UI.",
+          "rotation_party_count": "Parties are numbered consecutively: Party 1, Party 2, and so on. The selected party number is your own party.",
+          "rotation_my_party": "The selected party number is your own party.",
+          "rotation_start_party": "The party responsible at the beginning of the rotation.",
+          "rotation_start_date": "Dates before this date are not considered your responsibility. Monthly rotation starts in this date's month; weekly rotation starts on the selected weekday on or after this date.",
+          "rotation_weekday": "The responsible party changes at 00:00 on this weekday. Only used for weekly rotation."
         }
       }
     }

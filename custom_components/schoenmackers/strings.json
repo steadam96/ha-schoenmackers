@@ -88,6 +88,9 @@
           "rotation_weekday": "The responsible party changes at 00:00 on this weekday. Only used for weekly rotation."
         }
       }
+    },
+    "error": {
+      "invalid_rotation": "Your own party and the first responsible party must be within the configured number of parties."
     }
   },
   "entity": {

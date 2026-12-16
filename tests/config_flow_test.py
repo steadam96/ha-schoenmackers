@@ -110,6 +110,11 @@ async def main():
     assert s["reminder_eve_enabled"] is True and s["reminder_day_enabled"] is False
     saved = await options_flow.async_step_init({"reminder_day_enabled": True, "reminder_day_time": "06:15:00"})
     assert saved == {"type": "create_entry", "data": {"reminder_day_enabled": True, "reminder_day_time": "06:15:00"}}
+    invalid = await options_flow.async_step_init({
+        "rotation_enabled": True, "rotation_party_count": 2,
+        "rotation_my_party": 3, "rotation_start_party": 1,
+    })
+    assert invalid["type"] == "form" and invalid["errors"] == {"base": "invalid_rotation"}
     print("OK: config flow (3-value loader result, unique id, errors) and options flow")
 
 

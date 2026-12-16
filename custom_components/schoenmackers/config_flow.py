@@ -273,9 +273,6 @@ class SchoenmackersOptionsFlow(config_entries.OptionsFlow):
     """Configure pickup reminders."""
 
     async def async_step_init(self, user_input: dict | None = None):
-        if user_input is not None:
-            return self.async_create_entry(data=user_input)
-
         options = self.config_entry.options
         stored_services = list(options.get(CONF_NOTIFY_SERVICES) or [])
         service_names = sorted(set(_notify_service_names(self.hass)) | set(stored_services))
@@ -368,7 +365,24 @@ class SchoenmackersOptionsFlow(config_entries.OptionsFlow):
             CONF_ROTATION_WEEKDAY: 2,
             **options,
         }
+        data_schema = self.add_suggested_values_to_schema(schema, suggested)
+        if user_input is not None:
+            if user_input.get(CONF_ROTATION_ENABLED):
+                try:
+                    party_count = int(user_input.get(CONF_ROTATION_PARTY_COUNT, suggested[CONF_ROTATION_PARTY_COUNT]))
+                    my_party = int(user_input.get(CONF_ROTATION_MY_PARTY, suggested[CONF_ROTATION_MY_PARTY]))
+                    start_party = int(user_input.get(CONF_ROTATION_START_PARTY, suggested[CONF_ROTATION_START_PARTY]))
+                except (TypeError, ValueError):
+                    party_count, my_party, start_party = 0, 0, 0
+                if party_count < 2 or not (1 <= my_party <= party_count) or not (1 <= start_party <= party_count):
+                    return self.async_show_form(
+                        step_id="init",
+                        data_schema=data_schema,
+                        errors={"base": "invalid_rotation"},
+                    )
+            return self.async_create_entry(data=user_input)
+
         return self.async_show_form(
             step_id="init",
-            data_schema=self.add_suggested_values_to_schema(schema, suggested),
+            data_schema=data_schema,
         )

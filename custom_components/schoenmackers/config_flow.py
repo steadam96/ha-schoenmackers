@@ -13,9 +13,6 @@ from homeassistant.util import dt as dt_util
 from homeassistant.helpers.selector import (
     BooleanSelector,
     DateSelector,
-    NumberSelector,
-    NumberSelectorConfig,
-    NumberSelectorMode,
     EntitySelector,
     EntitySelectorConfig,
     SelectSelector,

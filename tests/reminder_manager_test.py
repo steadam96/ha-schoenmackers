@@ -12,7 +12,7 @@ load_package()
 
 from custom_components.schoenmackers.ics_parser import WasteEvent  # noqa: E402
 from custom_components.schoenmackers.reminder_manager import ReminderManager  # noqa: E402
-from custom_components.schoenmackers.reminders import rotation_is_my_turn  # noqa: E402
+from custom_components.schoenmackers.reminders import rotation_is_my_turn, rotation_status  # noqa: E402
 
 TZ = ha_stubs.TZ
 CoreState = sys.modules["homeassistant.core"].CoreState
@@ -73,6 +73,29 @@ async def main():
     assert rotation_is_my_turn(weekly, date(2027, 1, 13))
     assert not rotation_is_my_turn(weekly, date(2027, 1, 20))
     assert rotation_is_my_turn({"rotation_enabled": False}, date(2027, 1, 6))
+
+    monthly_party_two = {
+        "rotation_enabled": True, "rotation_party_count": 3,
+        "rotation_my_party": 2, "rotation_start_party": 1,
+        "rotation_mode": "monthly", "rotation_start_date": "2027-01-01",
+    }
+    january_status = rotation_status(monthly_party_two, date(2027, 1, 15))
+    assert january_status["active_party"] == 1
+    assert january_status["is_my_turn"] is False
+    assert january_status["next_my_turn"] == date(2027, 2, 1)
+    february_status = rotation_status(monthly_party_two, date(2027, 2, 1))
+    assert february_status["active_party"] == 2
+    assert february_status["is_my_turn"] is True
+    assert february_status["my_turn_since"] == date(2027, 2, 1)
+    assert february_status["next_my_turn"] == date(2027, 5, 1)
+
+    weekly_status = rotation_status(weekly, date(2027, 1, 6))
+    assert weekly_status["active_party"] == 1
+    assert weekly_status["next_my_turn"] == date(2027, 1, 13)
+    weekly_second_party = rotation_status(weekly, date(2027, 1, 13))
+    assert weekly_second_party["active_party"] == 2
+    assert weekly_second_party["is_my_turn"] is True
+    assert weekly_second_party["next_my_turn"] == date(2027, 2, 3)
 
     # --- nichts aktiviert: keine Timer
     m, _ = make({})

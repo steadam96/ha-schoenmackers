@@ -98,7 +98,9 @@ async def main():
     by_key = {marker.schema: selector for marker, selector in schema.items()}
     assert set(by_key) == {
         "reminder_eve_enabled", "reminder_eve_time", "reminder_day_enabled", "reminder_day_time",
-        "reminder_waste_types", "notify_services", "notify_entities", "notify_persistent"}
+        "reminder_waste_types", "notify_services", "notify_entities", "notify_persistent",
+        "rotation_enabled", "rotation_party_count", "rotation_my_party", "rotation_start_party",
+        "rotation_mode", "rotation_start_date", "rotation_weekday"}
     values = [o["value"] for o in by_key["notify_services"].config.options]
     assert values == ["mobile_app_handy", "nicht_mehr_vorhanden", "telegram"], values   # ohne send_message
     waste_values = [o["value"] for o in by_key["reminder_waste_types"].config.options]

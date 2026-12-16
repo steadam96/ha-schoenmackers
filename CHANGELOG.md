@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.5
+
+### Neu
+
+- Optionale Zuständigkeitsrotation für Mehrparteienhäuser mit nummerierten Parteien.
+- Monatlicher Wechsel am Monatsersten oder wöchentlicher Wechsel an einem frei wählbaren Wochentag um 00:00 Uhr.
+- Konfigurierbares Startdatum, erste zuständige Partei und eigene Partei.
+- Die Rotation steuert ausschließlich die vorhandenen Erinnerungen anhand des tatsächlichen Abholdatums; Müllarten, Zeiten und Benachrichtigungsziele bleiben unverändert.
+- Die Test-Erinnerung bleibt unabhängig von der Rotation.
+
+### Tests
+
+- Regressionstests für monatliche und wöchentliche Rotation sowie Datumsgrenzen.
+
 ## 0.5.4
 
 ### HACS-Veröffentlichung

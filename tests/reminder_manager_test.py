@@ -248,6 +248,24 @@ async def main():
     # Test verbraucht keinen Erinnerungs-Slot
     assert m._sent == {}
 
+    # --- Test-Erinnerung ignoriert die Zuständigkeitsrotation
+    rotation_options = {
+        "rotation_enabled": True, "rotation_party_count": 3,
+        "rotation_my_party": 2, "rotation_start_party": 1,
+        "rotation_mode": "monthly", "rotation_start_date": "2027-01-01",
+        "notify_persistent": True,
+    }
+    m, _ = make(rotation_options)
+    ha_stubs.World.now = at(10, 12, 0)
+    await m._async_fire(
+        Reminder("eve", 1, time(18, 0)), date(2027, 1, 11)
+    )
+    assert ha_stubs.World.calls == []   # Partei 1 ist am 12.01. zuständig
+    await m.async_send_test()
+    assert [(d, s) for d, s, _ in ha_stubs.World.calls] == [
+        ("persistent_notification", "create")
+    ]
+
     # --- stoppen
     m, _ = make(opts)
     await m.async_start()

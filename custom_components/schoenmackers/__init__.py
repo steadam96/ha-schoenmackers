@@ -49,7 +49,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SchoenmackersConfigEntry
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
-    _async_remove_legacy_device(hass, coordinator)
+    _async_remove_legacy_device(hass, coordinator, entry)
 
     coordinator.async_start_scheduling()
     await coordinator.reminders.async_start()
@@ -61,10 +61,14 @@ async def _async_options_updated(hass: HomeAssistant, entry: SchoenmackersConfig
     await hass.config_entries.async_reload(entry.entry_id)
 
 
-def _async_remove_legacy_device(hass: HomeAssistant, coordinator: SchoenmackersCoordinator) -> None:
+def _async_remove_legacy_device(
+    hass: HomeAssistant, coordinator: SchoenmackersCoordinator, entry: SchoenmackersConfigEntry
+) -> None:
     """Remove the pre-0.5.1 per-municipality device once all its entities moved away."""
     device_registry = dr.async_get(hass)
-    legacy = device_registry.async_get_device(identifiers={coordinator.legacy_device_identifier})
+    legacy = device_registry.async_get_device_by_identifier(
+        coordinator.legacy_device_identifier, entry.entry_id
+    )
     if legacy is None:
         return
     entities = er.async_entries_for_device(

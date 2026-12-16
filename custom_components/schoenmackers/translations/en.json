@@ -103,6 +103,9 @@
       },
       "data_source": {
         "name": "Data source"
+      },
+      "responsibility_rotation": {
+        "name": "Responsibility"
       }
     },
     "binary_sensor": {

@@ -340,13 +340,13 @@ class SchoenmackersOptionsFlow(config_entries.OptionsFlow):
                 vol.Optional(CONF_ROTATION_WEEKDAY): SelectSelector(
                     SelectSelectorConfig(
                         options=[
-                            {"value": 0, "label": "Montag"},
-                            {"value": 1, "label": "Dienstag"},
-                            {"value": 2, "label": "Mittwoch"},
-                            {"value": 3, "label": "Donnerstag"},
-                            {"value": 4, "label": "Freitag"},
-                            {"value": 5, "label": "Samstag"},
-                            {"value": 6, "label": "Sonntag"},
+                            {"value": "0", "label": "Montag"},
+                            {"value": "1", "label": "Dienstag"},
+                            {"value": "2", "label": "Mittwoch"},
+                            {"value": "3", "label": "Donnerstag"},
+                            {"value": "4", "label": "Freitag"},
+                            {"value": "5", "label": "Samstag"},
+                            {"value": "6", "label": "Sonntag"},
                         ],
                         mode=SelectSelectorMode.DROPDOWN,
                     )
@@ -365,7 +365,7 @@ class SchoenmackersOptionsFlow(config_entries.OptionsFlow):
             CONF_ROTATION_START_PARTY: "1",
             CONF_ROTATION_MODE: "monthly",
             CONF_ROTATION_START_DATE: dt_util.now().date().isoformat(),
-            CONF_ROTATION_WEEKDAY: 2,
+            CONF_ROTATION_WEEKDAY: "2",
             **options,
         }
         data_schema = self.add_suggested_values_to_schema(schema, suggested)

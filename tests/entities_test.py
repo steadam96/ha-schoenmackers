@@ -125,6 +125,11 @@ async def main():
     class Entry:
         entry_id = "e1"
         runtime_data = coord
+        options = {
+            "rotation_enabled": True, "rotation_party_count": 3,
+            "rotation_my_party": 2, "rotation_start_party": 1,
+            "rotation_mode": "monthly", "rotation_start_date": "2027-01-01",
+        }
 
         def async_on_unload(self, fn):
             unloads.append(fn)
@@ -132,11 +137,19 @@ async def main():
     def add(entities):
         added.extend(list(entities))
 
+    ha_stubs.World.now = at(1, 15)
     await sensor.async_setup_entry(hass, Entry(), add)
     names = sorted(e._attr_name for e in added if hasattr(e, "waste_key"))
     # Restmüll, Papier, Bio (in den Daten) + Grünschnitt (bereits registriert)
     assert names == ["Bioabfall", "Grünschnitt", "Papier", "Restmüll"], names
-    assert sum(1 for e in added if not hasattr(e, "waste_key")) == 3       # Übersicht + 2 Diagnose
+    assert sum(1 for e in added if not hasattr(e, "waste_key")) == 4       # Übersicht + 2 Diagnose + Zuständigkeit
+    rotation = next(e for e in added if isinstance(e, sensor.SchoenmackersRotationSensor))
+    assert rotation.native_value == "Partei 1"
+    assert rotation.extra_state_attributes["my_party"] == 2
+    assert rotation.extra_state_attributes["next_my_turn"] == "2027-02-01"
+    ha_stubs.World.now = at(2, 1)
+    assert rotation.native_value == "Du bist zuständig"
+    assert rotation.extra_state_attributes["is_my_turn"] is True
     assert len(coord.listeners) == 1
 
     coord.data.append(ev(date(2027, 12, 20), "Tannenbaum", "tannenbaum"))

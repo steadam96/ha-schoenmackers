@@ -42,7 +42,7 @@ Die Integration stellt außerdem eine vollständige Lovelace-Karte, eine kompakt
 - Lovelace-Karte für die kommenden Abholtage.
 - Kompakte Statuskarte für Zuständigkeit und nächste Abholung.
 - Zwei Dashboard-Badges: aktuelle Zuständigkeit und nächste rauszustellende Müllart.
-- Die Frontend-Datei wird von der Integration selbst bereitgestellt. Es ist kein manuelles Kopieren nach /config/www und kein zusätzlicher Ressourcen-Eintrag erforderlich.
+- Die Frontend-Datei wird von der Integration bereitgestellt. Im normalen Lovelace-Speichermodus wird die Ressource automatisch angelegt und bei Updates aktualisiert; nur im YAML-Ressourcenmodus ist ein manueller Eintrag nötig.
 
 ## Installation
 
@@ -189,17 +189,21 @@ Der Sensor **Zuständigkeit** zeigt die aktuelle Partei und das Datum deiner nä
 
 Die vollständige Karte zeigt die kommenden Abholtage gruppiert nach Datum mit Symbolen und Farben für die Müllarten.
 
-Die JavaScript-Ressource wird im normalen Lovelace-Speichermodus automatisch nach dem vollständigen Home-Assistant-Start registriert beziehungsweise aktualisiert. Die Cache-Kennung wird aus dem tatsächlichen Inhalt der JavaScript-Datei berechnet. Dadurch erhält jede Frontend-Änderung automatisch eine neue Ressourcen-URL, auch wenn die Integrationsversion gleich bleibt. Eine manuelle Ressource oder ein manuelles Hochzählen der Cache-Version ist dort nicht erforderlich.
+Im normalen **Lovelace-Speichermodus** trägt die Integration die JavaScript-Datei nach dem vollständigen Home-Assistant-Start automatisch als Ressource vom Typ **JavaScript-Modul** ein. Ein vorhandener Eintrag mit demselben Pfad wird aktualisiert statt dupliziert.
 
-Bei **YAML-Ressourcenmodus** kann die Integration die schreibgeschützte Ressourcenliste nicht ändern. In diesem Sonderfall muss der Eintrag selbst in `configuration.yaml` gepflegt werden:
+Die Cache-Kennung enthält einen kurzen Hash des tatsächlichen JavaScript-Dateiinhalts. Ändert sich die Karte oder ein Badge, ändert sich dadurch automatisch die Ressourcen-URL – auch dann, wenn die Integrationsversion gleich bleibt. Du musst im Speichermodus keine Ressource manuell anlegen oder die Cache-Kennung selbst ändern.
+
+Bei **YAML-Ressourcenmodus** verwaltet Home Assistant die Ressourcenliste schreibgeschützt. Dort muss der Eintrag selbst in `configuration.yaml` stehen:
 
 ~~~yaml
 lovelace:
   resource_mode: yaml
   resources:
-    - url: /schoenmackers_static/schoenmackers-waste-card.js
+    - url: /schoenmackers_static/schoenmackers-waste-card.js?v=0.5.5
       type: module
 ~~~
+
+Im YAML-Modus ist `v=0.5.5` eine manuell gepflegte Cache-Kennung. Nach einem späteren Frontend-Update sollte dieser Wert angepasst werden.
 
 Im Dashboard über **Karte hinzufügen → Schönmackers Müllkalender** auswählen oder YAML verwenden:
 
@@ -351,10 +355,11 @@ Die Datenquelle und eventuelle Einschränkungen sollten unter **Einstellungen �
 
 **Das Dashboard findet die Karte oder die Badges nicht**
 
-- Prüfen, ob die Integration geladen ist.
-- Dashboard vollständig neu laden.
-- Browser-Cache leeren.
-- Prüfen, ob in Home Assistant ein Fehler beim Laden der statischen JavaScript-Datei protokolliert wurde.
+- Prüfen, ob die Integration geladen ist und die Datei unter `/schoenmackers_static/schoenmackers-waste-card.js` erreichbar ist.
+- Im normalen Lovelace-Speichermodus unter **Einstellungen → Dashboards → Ressourcen** prüfen, ob der Eintrag automatisch vorhanden ist und als **JavaScript-Modul** geführt wird.
+- Im YAML-Ressourcenmodus prüfen, ob die Ressource in `configuration.yaml` mit `type: module` eingetragen ist.
+- Dashboard vollständig neu laden (Firefox: `Cmd + Shift + R`, Windows/Linux: `Strg + F5`).
+- Bei weiterem Fehler die Home-Assistant-Protokolle nach `schoenmackers` filtern und die Browser-Konsole auf JavaScript-Fehler prüfen.
 
 **Ein Badge zeigt „Sensor nicht gefunden“**
 
@@ -381,8 +386,10 @@ Die vollständigen Protokolle unter **Einstellungen → System → Protokolle** 
 - Die Binary-Sensoren Abholung heute und Abholung morgen wurden im Livebetrieb geprüft.
 - Die Erinnerungszustellung mit mehreren Benachrichtigungszielen wurde einschließlich fehlgeschlagener Zustellungen und Neustart-Wiederherstellung getestet.
 - Die Zuständigkeitsrotation wurde mit monatlichen und wöchentlichen Regressionstests abgesichert und im Livebetrieb eingerichtet.
-- Dashboard-Karte, Badges und Statuskarte werden durch die GitHub-Actions auf Syntax und Integrationstests geprüft; die konkrete Darstellung kann je nach Dashboard-Theme variieren.
-- Weitere Gemeinden und die PDF-Rückfallquelle müssen separat validiert werden.
+- Dashboard-Karte, Statuskarte und beide Badges werden durch JavaScript-Registrierungs- und Darstellungstests geprüft.
+- Die automatische Ressourcenregistrierung wurde im Lovelace-Speichermodus live geprüft. Der inhaltsbasierte Cache-Hash und das Aktualisieren vorhandener Einträge sind zusätzlich durch Regressionstests abgesichert.
+- Integrationstests, Hassfest- und HACS-Validierung laufen automatisch über GitHub Actions.
+- Weitere Gemeinden und die PDF-Rückfallquelle müssen separat validiert werden; die Darstellung kann je nach Dashboard-Theme variieren.
 
 Fehler, Verbesserungsvorschläge und Feature-Wünsche bitte über die GitHub-Issues melden:
 https://github.com/steadam96/ha-schoenmackers/issues

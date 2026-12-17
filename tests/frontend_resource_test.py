@@ -1,7 +1,9 @@
 """Regression tests for automatic Lovelace resource registration."""
 
 import asyncio
+from pathlib import Path
 import sys
+import tempfile
 import types
 from types import SimpleNamespace
 
@@ -109,7 +111,8 @@ _module(
 
 from custom_components.schoenmackers import frontend  # noqa: E402
 
-RESOURCE_URL = f"{frontend.CARD_URL}?v={frontend.VERSION}"
+CARD_PATH = Path(frontend.__file__).parent / "www" / "schoenmackers-waste-card.js"
+RESOURCE_URL = frontend._build_resource_url(CARD_PATH)
 
 
 async def main():
@@ -124,7 +127,19 @@ async def main():
     assert len(hass.http.paths) == 1
     assert hass.http.paths[0].url_path == frontend.CARD_URL
     assert hass.http.paths[0].cache_headers is False
-    assert START_CALLBACKS == [frontend._async_register_lovelace_resource]
+    assert len(START_CALLBACKS) == 1
+
+    # A content-derived cache key changes whenever the JS file changes,
+    # even if the integration/manifest version stays the same.
+    with tempfile.TemporaryDirectory() as temp_dir:
+        test_file = Path(temp_dir) / "card.js"
+        test_file.write_text("customElements.define('first-card', class {});", encoding="utf-8")
+        first_url = frontend._build_resource_url(test_file)
+        test_file.write_text("customElements.define('second-card', class {});", encoding="utf-8")
+        second_url = frontend._build_resource_url(test_file)
+        assert first_url != second_url
+        assert first_url.startswith(f"{frontend.CARD_URL}?v={frontend.VERSION}-")
+        assert second_url.startswith(f"{frontend.CARD_URL}?v={frontend.VERSION}-")
 
     # The registration runs only after HA has fired its started callback.
     await START_CALLBACKS.pop()(hass)
@@ -140,7 +155,7 @@ async def main():
 
     # A previous manually-added URL is upgraded in place, not duplicated.
     old_resources = FakeResourceStorageCollection(
-        [{"id": "manual", "url": frontend.CARD_URL, "type": "js"}]
+        [{"id": "manual", "url": f"{frontend.CARD_URL}?v=0.5.53", "type": "js"}]
     )
     old_hass = SimpleNamespace(
         data={"lovelace": SimpleNamespace(resource_mode="storage", resources=old_resources)}

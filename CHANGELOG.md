@@ -10,6 +10,7 @@
 - Neuer Zuständigkeits-Sensor mit aktueller Partei, eigenem Zuständigkeitsstatus und nächstem eigenen Turn.
 - Neue Lovelace-Statuskarte sowie Dashboard-Badges für Zuständigkeit und nächste Abholung.
 - Lovelace-JavaScript-Ressource wird im Speichermodus automatisch und startverzögert registriert; vorhandene Einträge werden aktualisiert statt dupliziert.
+- Cache-Kennung der Dashboard-JavaScript-Datei wird aus dem Dateiinhalt berechnet, damit Frontend-Änderungen auch ohne Integrationsversionswechsel zuverlässig neu geladen werden.
 - YAML-Ressourcenmodus mit manueller Ressourcendeklaration dokumentiert.
 - Überarbeitete README mit Installationsanleitung, Karten-/Badge-Beispielen und Attributübersicht.
 - Veralteter Geräte-Registry-Aufruf durch die pro Config-Entry eindeutige API ersetzt.

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 from pathlib import Path
 
@@ -15,7 +16,12 @@ from homeassistant.helpers.start import async_at_started
 from .const import CARD_URL, VERSION
 
 _LOGGER = logging.getLogger(__name__)
-RESOURCE_URL = f"{CARD_URL}?v={VERSION}"
+
+
+def _build_resource_url(card_path: Path) -> str:
+    """Build a cache-busting URL from the actual bundled JavaScript contents."""
+    digest = hashlib.sha256(card_path.read_bytes()).hexdigest()[:12]
+    return f"{CARD_URL}?v={VERSION}-{digest}"
 
 
 async def async_setup_frontend(hass: HomeAssistant) -> None:
@@ -38,9 +44,18 @@ async def async_setup_frontend(hass: HomeAssistant) -> None:
         )
         return
 
+    # The integration version alone is not enough for cache busting during
+    # development: the JavaScript can change without a manifest version bump.
+    # Include a digest of the installed file so every frontend change gets a new
+    # URL automatically, without asking users to edit Lovelace resources.
+    resource_url = _build_resource_url(card_path)
+
+    async def _register_after_start(hass: HomeAssistant) -> None:
+        await _async_register_lovelace_resource(hass, resource_url)
+
     # Resource storage must be modified after startup. Registering during early
     # setup can race with other integrations and overwrite the resource store.
-    async_at_started(hass, _async_register_lovelace_resource)
+    async_at_started(hass, _register_after_start)
 
 
 def _same_resource_url(url: str, resource_url: str = CARD_URL) -> bool:
@@ -48,9 +63,18 @@ def _same_resource_url(url: str, resource_url: str = CARD_URL) -> bool:
     return url.split("?", 1)[0] == resource_url
 
 
-async def _async_register_lovelace_resource(hass: HomeAssistant) -> None:
+async def _async_register_lovelace_resource(
+    hass: HomeAssistant, resource_url: str | None = None
+) -> None:
     """Add or update the module in Lovelace storage after Home Assistant starts."""
-    resource_url = RESOURCE_URL
+    if resource_url is None:
+        card_path = Path(__file__).parent / "www" / "schoenmackers-waste-card.js"
+        if not card_path.is_file():
+            _LOGGER.warning(
+                "Die Schönmackers-Lovelace-Datei wurde nicht gefunden: %s", card_path
+            )
+            return
+        resource_url = _build_resource_url(card_path)
     lovelace_data = hass.data.get(LOVELACE_DATA)
     resources = getattr(lovelace_data, "resources", None)
 

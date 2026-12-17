@@ -189,7 +189,7 @@ Der Sensor **Zuständigkeit** zeigt die aktuelle Partei und das Datum deiner nä
 
 Die vollständige Karte zeigt die kommenden Abholtage gruppiert nach Datum mit Symbolen und Farben für die Müllarten.
 
-Die JavaScript-Ressource wird im normalen Lovelace-Speichermodus automatisch nach dem vollständigen Home-Assistant-Start registriert beziehungsweise bei einem Versionswechsel aktualisiert. Eine manuelle Ressource ist dort nicht erforderlich.
+Die JavaScript-Ressource wird im normalen Lovelace-Speichermodus automatisch nach dem vollständigen Home-Assistant-Start registriert beziehungsweise aktualisiert. Die Cache-Kennung wird aus dem tatsächlichen Inhalt der JavaScript-Datei berechnet. Dadurch erhält jede Frontend-Änderung automatisch eine neue Ressourcen-URL, auch wenn die Integrationsversion gleich bleibt. Eine manuelle Ressource oder ein manuelles Hochzählen der Cache-Version ist dort nicht erforderlich.
 
 Bei **YAML-Ressourcenmodus** kann die Integration die schreibgeschützte Ressourcenliste nicht ändern. In diesem Sonderfall muss der Eintrag selbst in `configuration.yaml` gepflegt werden:
 
@@ -197,7 +197,7 @@ Bei **YAML-Ressourcenmodus** kann die Integration die schreibgeschützte Ressour
 lovelace:
   resource_mode: yaml
   resources:
-    - url: /schoenmackers_static/schoenmackers-waste-card.js?v=0.5.5
+    - url: /schoenmackers_static/schoenmackers-waste-card.js
       type: module
 ~~~
 

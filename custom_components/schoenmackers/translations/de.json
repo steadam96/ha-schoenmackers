@@ -57,8 +57,8 @@
   "options": {
     "step": {
       "init": {
-        "title": "Erinnerungen",
-        "description": "Erinnerungen am Vortag und/oder am Abholtag. Uhrzeiten und Müllarten sind frei wählbar. Jede Erinnerung löst außerdem das Ereignis `schoenmackers_reminder` aus, das du in eigenen Automationen verwenden kannst. Mit der Schaltfläche „Test-Erinnerung senden“ kannst du die Ziele ausprobieren.",
+        "title": "Erinnerungen und Zuständigkeit",
+        "description": "Konfiguriere die Abhol-Erinnerungen und optional eine wechselnde Zuständigkeit im Mehrparteienhaus. Die bisherigen Müllart-Filter und Benachrichtigungsziele bleiben unverändert.",
         "data": {
           "reminder_eve_enabled": "Erinnerung am Vortag",
           "reminder_eve_time": "Uhrzeit am Vortag",
@@ -67,15 +67,30 @@
           "reminder_waste_types": "Müllarten",
           "notify_services": "Benachrichtigungsdienste",
           "notify_entities": "Benachrichtigungs-Entitäten",
-          "notify_persistent": "Persistente Benachrichtigung in Home Assistant"
+          "notify_persistent": "Persistente Benachrichtigung in Home Assistant",
+          "rotation_enabled": "Zuständigkeitsrotation aktivieren",
+          "rotation_party_count": "Anzahl der Parteien",
+          "rotation_my_party": "Meine Partei (Nummer)",
+          "rotation_start_party": "Erste zuständige Partei",
+          "rotation_mode": "Wechselintervall",
+          "rotation_start_date": "Startdatum der Rotation",
+          "rotation_weekday": "Wochentag des Wechsels"
         },
         "data_description": {
           "reminder_waste_types": "Nur für diese Müllarten erinnern. Leer lassen für alle.",
           "notify_services": "Klassische notify-Dienste, z. B. die Companion-App (notify.mobile_app_…).",
           "notify_entities": "notify-Entitäten (Dienst notify.send_message).",
-          "notify_persistent": "Zeigt die Erinnerung zusätzlich in der Home-Assistant-Oberfläche an."
+          "notify_persistent": "Zeigt die Erinnerung zusätzlich in der Home-Assistant-Oberfläche an.",
+          "rotation_party_count": "Die Parteien werden fortlaufend nummeriert: Partei 1, Partei 2 usw. Die ausgewählte Nummer kennzeichnet deine eigene Partei.",
+          "rotation_my_party": "Die hier eingestellte Partei ist deine eigene Partei.",
+          "rotation_start_party": "Diese Partei ist zu Beginn der Rotation zuständig.",
+          "rotation_start_date": "Termine vor diesem Datum gelten nicht als deine Zuständigkeit. Monatlich gilt der Startmonat; wöchentlich beginnt die Rotation am ausgewählten Wochentag ab diesem Datum.",
+          "rotation_weekday": "Die Zuständigkeit wechselt um 00:00 Uhr an diesem Wochentag. Wird nur bei wöchentlicher Rotation verwendet."
         }
       }
+    },
+    "error": {
+      "invalid_rotation": "Die eigene und die erste zuständige Partei müssen innerhalb der eingestellten Anzahl von Parteien liegen."
     }
   },
   "entity": {
@@ -88,6 +103,9 @@
       },
       "data_source": {
         "name": "Datenquelle"
+      },
+      "responsibility_rotation": {
+        "name": "Zuständigkeit"
       }
     },
     "binary_sensor": {

@@ -12,6 +12,7 @@ load_package()
 
 from custom_components.schoenmackers.ics_parser import WasteEvent  # noqa: E402
 from custom_components.schoenmackers.reminder_manager import ReminderManager  # noqa: E402
+from custom_components.schoenmackers.reminders import Reminder, rotation_is_my_turn, rotation_status  # noqa: E402
 
 TZ = ha_stubs.TZ
 CoreState = sys.modules["homeassistant.core"].CoreState
@@ -51,6 +52,77 @@ async def run(callback, when):
 
 
 async def main():
+    # --- Zuständigkeitsrotation: monatlich und wöchentlich, anhand des Abholdatums
+    monthly = {
+        "rotation_enabled": True, "rotation_party_count": 3,
+        "rotation_my_party": 2, "rotation_start_party": 2,
+        "rotation_mode": "monthly", "rotation_start_date": "2027-01-01",
+    }
+    assert rotation_is_my_turn(monthly, date(2027, 1, 31))
+    assert not rotation_is_my_turn(monthly, date(2027, 2, 1))
+    assert rotation_is_my_turn(monthly, date(2027, 4, 1))
+    assert not rotation_is_my_turn(monthly, date(2026, 12, 31))
+
+    weekly = {
+        "rotation_enabled": True, "rotation_party_count": 3,
+        "rotation_my_party": 2, "rotation_start_party": 1,
+        "rotation_mode": "weekly", "rotation_start_date": "2027-01-06",
+        "rotation_weekday": 2,
+    }
+    assert not rotation_is_my_turn(weekly, date(2027, 1, 6))
+    assert rotation_is_my_turn(weekly, date(2027, 1, 13))
+    assert not rotation_is_my_turn(weekly, date(2027, 1, 20))
+    assert rotation_is_my_turn({"rotation_enabled": False}, date(2027, 1, 6))
+
+    monthly_party_two = {
+        "rotation_enabled": True, "rotation_party_count": 3,
+        "rotation_my_party": 2, "rotation_start_party": 1,
+        "rotation_mode": "monthly", "rotation_start_date": "2027-01-01",
+    }
+    january_status = rotation_status(monthly_party_two, date(2027, 1, 15))
+    assert january_status["active_party"] == 1
+    assert january_status["is_my_turn"] is False
+    assert january_status["next_my_turn"] == date(2027, 2, 1)
+    february_status = rotation_status(monthly_party_two, date(2027, 2, 1))
+    assert february_status["active_party"] == 2
+    assert february_status["is_my_turn"] is True
+    assert february_status["my_turn_since"] == date(2027, 2, 1)
+    assert february_status["next_my_turn"] == date(2027, 5, 1)
+
+    weekly_status = rotation_status(weekly, date(2027, 1, 6))
+    assert weekly_status["active_party"] == 1
+    assert weekly_status["next_my_turn"] == date(2027, 1, 13)
+    weekly_second_party = rotation_status(weekly, date(2027, 1, 13))
+    assert weekly_second_party["active_party"] == 2
+    assert weekly_second_party["is_my_turn"] is True
+    assert weekly_second_party["next_my_turn"] == date(2027, 2, 3)
+
+    # Wenn der Starttag nicht dem gewählten Wechseltag entspricht,
+    # erfolgt der erste Wechsel am ersten gewählten Wochentag danach.
+    weekly_from_thursday = {
+        "rotation_enabled": True, "rotation_party_count": 3,
+        "rotation_my_party": 2, "rotation_start_party": 1,
+        "rotation_mode": "weekly", "rotation_start_date": "2027-01-07",
+        "rotation_weekday": 2,
+    }
+    assert not rotation_is_my_turn(weekly_from_thursday, date(2027, 1, 12))
+    assert rotation_is_my_turn(weekly_from_thursday, date(2027, 1, 13))
+    assert rotation_status(weekly_from_thursday, date(2027, 1, 12))["next_my_turn"] == date(2027, 1, 13)
+
+    # Jeder Wochentag ist ein gültiger, eigenständiger Wechselzeitpunkt.
+    start = date(2027, 1, 1)  # Freitag
+    for selected_weekday in range(7):
+        options = {
+            "rotation_enabled": True, "rotation_party_count": 3,
+            "rotation_my_party": 2, "rotation_start_party": 1,
+            "rotation_mode": "weekly", "rotation_start_date": start.isoformat(),
+            "rotation_weekday": str(selected_weekday),
+        }
+        offset = (selected_weekday - start.weekday()) % 7 or 7
+        handover = start + timedelta(days=offset)
+        assert not rotation_is_my_turn(options, handover - timedelta(days=1))
+        assert rotation_is_my_turn(options, handover)
+
     # --- nichts aktiviert: keine Timer
     m, _ = make({})
     await m.async_start()
@@ -175,6 +247,24 @@ async def main():
     assert ha_stubs.World.fired[0][1]["test"] is True
     # Test verbraucht keinen Erinnerungs-Slot
     assert m._sent == {}
+
+    # --- Test-Erinnerung ignoriert die Zuständigkeitsrotation
+    rotation_options = {
+        "rotation_enabled": True, "rotation_party_count": 3,
+        "rotation_my_party": 2, "rotation_start_party": 1,
+        "rotation_mode": "monthly", "rotation_start_date": "2027-01-01",
+        "notify_persistent": True,
+    }
+    m, _ = make(rotation_options)
+    ha_stubs.World.now = at(10, 12, 0)
+    await m._async_fire(
+        Reminder("eve", 1, time(18, 0)), date(2027, 1, 11)
+    )
+    assert ha_stubs.World.calls == []   # Partei 1 ist am 12.01. zuständig
+    await m.async_send_test()
+    assert [(d, s) for d, s, _ in ha_stubs.World.calls] == [
+        ("persistent_notification", "create")
+    ]
 
     # --- stoppen
     m, _ = make(opts)

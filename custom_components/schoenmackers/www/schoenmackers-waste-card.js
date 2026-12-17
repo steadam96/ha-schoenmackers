@@ -467,3 +467,459 @@ if (!window.customCards.some((card) => card.type === "schoenmackers-waste-card")
     preview: true,
   });
 }
+
+
+/* ---------------------------------------------------------------------------
+ * Compact status card and dashboard badges
+ * ------------------------------------------------------------------------- */
+
+function schoenmackersParseDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value || "")) return null;
+  const parts = value.split("-").map(Number);
+  const parsed = new Date(parts[0], parts[1] - 1, parts[2]);
+  if (
+    parsed.getFullYear() !== parts[0] ||
+    parsed.getMonth() !== parts[1] - 1 ||
+    parsed.getDate() !== parts[2]
+  ) return null;
+  return parsed;
+}
+
+function schoenmackersDaysUntil(value) {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const target = new Date(value.getFullYear(), value.getMonth(), value.getDate());
+  return Math.round((target.getTime() - today.getTime()) / 86400000);
+}
+
+function schoenmackersRelativeDate(value) {
+  const days = schoenmackersDaysUntil(value);
+  if (days === 0) return "Heute";
+  if (days === 1) return "Morgen";
+  if (days < 0) return "Vergangen";
+  return "In " + days + " Tagen";
+}
+
+function schoenmackersFormatDate(value) {
+  return new Intl.DateTimeFormat("de-DE", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(value);
+}
+
+function schoenmackersGetRotationState(hass, entityId) {
+  if (!hass) return null;
+  if (entityId) return hass.states[entityId] || null;
+  return Object.values(hass.states || {}).find((state) => {
+    const attributes = state.attributes || {};
+    return (
+      state.entity_id.includes("responsibility_rotation") ||
+      (attributes.my_party !== undefined && attributes.next_my_turn !== undefined)
+    );
+  }) || null;
+}
+
+function schoenmackersGetNextPickup(hass, config) {
+  if (!hass) return { available: false, items: [] };
+  const wantedEntity = config.entity || config.pickup_entity || "";
+  const wantedMunicipality = String(config.municipality || "").trim().toLocaleLowerCase("de-DE");
+  const configuredIds = Array.isArray(config.entity_ids) ? new Set(config.entity_ids) : null;
+
+  const overviews = Object.values(hass.states || {}).filter((state) => {
+    if (!state.entity_id.startsWith("sensor.")) return false;
+    if (state.attributes?.kind !== "overview" || !Array.isArray(state.attributes.upcoming)) return false;
+    if (wantedEntity && state.entity_id !== wantedEntity) return false;
+    if (configuredIds && !configuredIds.has(state.entity_id)) return false;
+    const municipality = String(state.attributes.municipality || "").toLocaleLowerCase("de-DE");
+    return !wantedMunicipality || municipality === wantedMunicipality;
+  });
+
+  if (!overviews.length) return { available: false, items: [] };
+
+  let firstDate = null;
+  let firstDateString = null;
+  const items = [];
+  const seen = new Set();
+  const municipalities = new Set();
+
+  for (const state of overviews) {
+    const municipality = String(state.attributes.municipality || "");
+    for (const day of state.attributes.upcoming) {
+      const parsed = schoenmackersParseDate(day.date);
+      if (!parsed || schoenmackersDaysUntil(parsed) < 0) continue;
+      if (firstDateString === null || day.date < firstDateString) {
+        firstDate = parsed;
+        firstDateString = day.date;
+        items.length = 0;
+        seen.clear();
+        municipalities.clear();
+      }
+      if (day.date !== firstDateString) continue;
+      if (municipality) municipalities.add(municipality);
+      for (const waste of day.waste || []) {
+        const unique = String(waste.key || waste.name || "") + "|" + String(waste.name || "");
+        if (seen.has(unique)) continue;
+        seen.add(unique);
+        items.push({
+          key: waste.key || "",
+          name: waste.name || waste.key || "Abfall",
+          icon: waste.icon || "mdi:trash-can-outline",
+          color: waste.color || "#757575",
+        });
+      }
+    }
+  }
+
+  return {
+    available: true,
+    empty: firstDate === null,
+    date: firstDate,
+    dateString: firstDateString,
+    items,
+    municipalities: [...municipalities],
+  };
+}
+
+function schoenmackersWasteSummary(items, limit) {
+  if (!items.length) return "Keine Abholung";
+  const names = items.map((item) => item.name);
+  const shown = names.slice(0, limit || 2);
+  if (names.length > shown.length) shown.push("+" + (names.length - shown.length));
+  return shown.join(" + ");
+}
+
+function schoenmackersAddBadge(host, label, content, icon, color, title) {
+  if (!host.shadowRoot) host.attachShadow({ mode: "open" });
+  const style = document.createElement("style");
+  style.textContent = ":host{display:inline-flex;max-width:100%;}ha-badge{max-width:100%;--badge-color:" +
+    (color || "var(--secondary-text-color)") + ";}ha-icon{color:var(--badge-color);}";
+  const badge = document.createElement("ha-badge");
+  if (label) badge.setAttribute("label", label);
+  if (title) badge.title = title;
+  const iconElement = document.createElement("ha-icon");
+  iconElement.setAttribute("slot", "icon");
+  iconElement.setAttribute("icon", icon || "mdi:calendar");
+  badge.append(iconElement, document.createTextNode(content || "Nicht verfügbar"));
+  host.shadowRoot.replaceChildren(style, badge);
+}
+
+class SchoenmackersRotationBadge extends HTMLElement {
+  setConfig(config) {
+    this._config = config || {};
+    this._render();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this._render();
+  }
+
+  static getStubConfig() {
+    return { label: "Zuständigkeit" };
+  }
+
+  _render() {
+    const state = schoenmackersGetRotationState(this._hass, this._config?.entity);
+    if (!state) {
+      schoenmackersAddBadge(this, this._config?.label || "Zuständigkeit",
+        this._hass ? "Sensor nicht gefunden" : "Partei", "mdi:account-question-outline",
+        "var(--secondary-text-color)");
+      return;
+    }
+    const attributes = state.attributes || {};
+    let content = state.state || "Nicht verfügbar";
+    let icon = "mdi:account-switch";
+    let color = "var(--secondary-text-color)";
+    if (attributes.enabled === false || content === "Deaktiviert") {
+      content = "Deaktiviert";
+      icon = "mdi:account-off-outline";
+    } else if (attributes.valid === false) {
+      content = "Konfiguration prüfen";
+      icon = "mdi:alert-circle-outline";
+    } else if (attributes.is_my_turn === true) {
+      content = "Du bist dran";
+      icon = "mdi:account-check";
+      color = "var(--success-color, #2e7d32)";
+    } else if (attributes.active_party !== undefined && attributes.active_party !== null) {
+      content = "Partei " + attributes.active_party;
+      icon = "mdi:account-switch";
+    }
+    const next = attributes.next_my_turn
+      ? "Deine nächste Zuständigkeit: " + attributes.next_my_turn
+      : "";
+    schoenmackersAddBadge(this, this._config?.label || "Zuständigkeit",
+      content, icon, color, next);
+  }
+}
+
+class SchoenmackersPickupBadge extends HTMLElement {
+  setConfig(config) {
+    this._config = config || {};
+    this._render();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this._render();
+  }
+
+  static getStubConfig() {
+    return { label: "Nächste Tonne" };
+  }
+
+  _render() {
+    const pickup = schoenmackersGetNextPickup(this._hass, this._config || {});
+    if (!pickup.available) {
+      schoenmackersAddBadge(this, this._config?.label || "Nächste Tonne",
+        this._hass ? "Sensor nicht gefunden" : "Abholung",
+        "mdi:calendar-alert", "var(--secondary-text-color)");
+      return;
+    }
+    if (pickup.empty) {
+      schoenmackersAddBadge(this, this._config?.label || "Nächste Tonne",
+        "Keine Abholung geplant", "mdi:calendar-check",
+        "var(--secondary-text-color)");
+      return;
+    }
+    const summary = schoenmackersWasteSummary(pickup.items, 2);
+    const relative = schoenmackersRelativeDate(pickup.date);
+    const content = summary + " · " + relative;
+    const icon = pickup.items.length === 1
+      ? pickup.items[0].icon
+      : "mdi:trash-can-multiple-outline";
+    const color = pickup.items.length === 1
+      ? pickup.items[0].color
+      : "var(--secondary-text-color)";
+    const places = pickup.municipalities.length
+      ? " · " + pickup.municipalities.join(", ")
+      : "";
+    schoenmackersAddBadge(this, this._config?.label || "Nächste Tonne",
+      content, icon, color,
+      schoenmackersFormatDate(pickup.date) + places);
+  }
+}
+
+class SchoenmackersStatusCard extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._config = { title: "Schönmackers – Status" };
+  }
+
+  setConfig(config) {
+    this._config = {
+      title: config.title ?? "Schönmackers – Status",
+      rotation_entity: config.rotation_entity || "",
+      pickup_entity: config.pickup_entity || "",
+      municipality: config.municipality || "",
+      show_rotation: config.show_rotation !== false,
+      show_pickup: config.show_pickup !== false,
+    };
+    this._render();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this._render();
+  }
+
+  getCardSize() {
+    return 2;
+  }
+
+  static getStubConfig() {
+    return { title: "Schönmackers – Status" };
+  }
+
+  static getConfigElement() {
+    return document.createElement("schoenmackers-status-card-editor");
+  }
+
+  _appendIcon(parent, icon) {
+    const element = document.createElement("ha-icon");
+    element.setAttribute("icon", icon);
+    parent.append(element);
+  }
+
+  _render() {
+    if (!this.shadowRoot || !this._hass || !this._config) return;
+    const style = document.createElement("style");
+    style.textContent = [
+      ":host{display:block;}",
+      "ha-card{padding:14px 16px;}",
+      ".title{font-weight:600;font-size:1rem;margin-bottom:12px;color:var(--primary-text-color);}",
+      ".rows{display:grid;gap:12px;}",
+      ".row{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:center;}",
+      ".icon{display:flex;align-items:center;justify-content:center;color:var(--secondary-text-color);}",
+      ".icon ha-icon{--mdc-icon-size:22px;}",
+      ".label{font-size:.76rem;color:var(--secondary-text-color);}",
+      ".value{font-size:.94rem;font-weight:600;color:var(--primary-text-color);margin-top:2px;}",
+      ".detail{font-size:.78rem;color:var(--secondary-text-color);margin-top:2px;}",
+    ].join("\n");
+
+    const card = document.createElement("ha-card");
+    const title = document.createElement("div");
+    title.className = "title";
+    title.textContent = this._config.title;
+    card.append(title);
+    const rows = document.createElement("div");
+    rows.className = "rows";
+
+    if (this._config.show_rotation) {
+      const rotation = schoenmackersGetRotationState(this._hass, this._config.rotation_entity);
+      const attributes = rotation?.attributes || {};
+      const value = rotation?.state || "Rotation nicht gefunden";
+      let detail = "";
+      if (attributes.enabled === false || value === "Deaktiviert") {
+        detail = "Die Zuständigkeitsrotation ist ausgeschaltet.";
+      } else if (attributes.valid === false) {
+        detail = "Bitte die Rotationseinstellungen prüfen.";
+      } else if (attributes.is_my_turn === true) {
+        const since = schoenmackersParseDate(attributes.my_turn_since);
+        detail = since
+          ? "Du bist seit " + schoenmackersFormatDate(since) + " zuständig."
+          : "Deine Partei ist aktuell zuständig.";
+      } else if (attributes.next_my_turn) {
+        const next = schoenmackersParseDate(attributes.next_my_turn);
+        detail = next ? "Deine nächste Runde: " + schoenmackersFormatDate(next) : "";
+      }
+      rows.append(this._makeRow("mdi:account-switch", "Zuständigkeit", value, detail));
+    }
+
+    if (this._config.show_pickup) {
+      const pickup = schoenmackersGetNextPickup(this._hass, {
+        entity: this._config.pickup_entity,
+        municipality: this._config.municipality,
+      });
+      let value = "Abholsensor nicht gefunden";
+      let detail = "";
+      let icon = "mdi:calendar-alert";
+      if (pickup.available && pickup.empty) {
+        value = "Keine Abholung geplant";
+        icon = "mdi:calendar-check";
+      } else if (pickup.available && pickup.date) {
+        value = schoenmackersWasteSummary(pickup.items, 3);
+        detail = schoenmackersRelativeDate(pickup.date) + " · " + schoenmackersFormatDate(pickup.date);
+        icon = pickup.items.length === 1 ? pickup.items[0].icon : "mdi:trash-can-multiple-outline";
+      }
+      rows.append(this._makeRow(icon, "Nächste Abholung", value, detail));
+    }
+
+    card.append(rows);
+    this.shadowRoot.replaceChildren(style, card);
+  }
+
+  _makeRow(icon, labelText, valueText, detailText) {
+    const row = document.createElement("div");
+    row.className = "row";
+    const iconWrap = document.createElement("div");
+    iconWrap.className = "icon";
+    this._appendIcon(iconWrap, icon);
+    const content = document.createElement("div");
+    const label = document.createElement("div");
+    label.className = "label";
+    label.textContent = labelText;
+    const value = document.createElement("div");
+    value.className = "value";
+    value.textContent = valueText;
+    content.append(label, value);
+    if (detailText) {
+      const detail = document.createElement("div");
+      detail.className = "detail";
+      detail.textContent = detailText;
+      content.append(detail);
+    }
+    row.append(iconWrap, content);
+    return row;
+  }
+}
+
+class SchoenmackersStatusCardEditor extends HTMLElement {
+  setConfig(config) {
+    this._config = config;
+    this._render();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (this._form) this._form.hass = hass;
+  }
+
+  _render() {
+    if (!this._form) {
+      this._form = document.createElement("ha-form");
+      this._form.computeLabel = (schema) => ({
+        title: "Titel",
+        rotation_entity: "Zuständigkeits-Sensor",
+        pickup_entity: "Sensor „Nächste Abholung“",
+        municipality: "Gemeinde-Filter",
+        show_rotation: "Zuständigkeit anzeigen",
+        show_pickup: "Nächste Abholung anzeigen",
+      })[schema.name] || schema.name;
+      this._form.addEventListener("value-changed", (event) => {
+        event.stopPropagation();
+        this._config = event.detail.value;
+        this.dispatchEvent(new CustomEvent("config-changed", {
+          detail: { config: this._config },
+          bubbles: true,
+          composed: true,
+        }));
+      });
+      this.append(this._form);
+    }
+    this._form.hass = this._hass;
+    this._form.schema = [
+      { name: "title", selector: { text: {} } },
+      { name: "rotation_entity", selector: { entity: { domain: "sensor" } } },
+      { name: "pickup_entity", selector: { entity: { domain: "sensor" } } },
+      { name: "municipality", selector: { text: {} } },
+      { name: "show_rotation", selector: { boolean: {} } },
+      { name: "show_pickup", selector: { boolean: {} } },
+    ];
+    this._form.data = this._config || {};
+  }
+}
+
+if (!customElements.get("schoenmackers-status-card-editor")) {
+  customElements.define("schoenmackers-status-card-editor", SchoenmackersStatusCardEditor);
+}
+if (!customElements.get("schoenmackers-status-card")) {
+  customElements.define("schoenmackers-status-card", SchoenmackersStatusCard);
+}
+if (!customElements.get("schoenmackers-rotation-badge")) {
+  customElements.define("schoenmackers-rotation-badge", SchoenmackersRotationBadge);
+}
+if (!customElements.get("schoenmackers-pickup-badge")) {
+  customElements.define("schoenmackers-pickup-badge", SchoenmackersPickupBadge);
+}
+
+window.customCards = window.customCards || [];
+if (!window.customCards.some((card) => card.type === "schoenmackers-status-card")) {
+  window.customCards.push({
+    type: "schoenmackers-status-card",
+    name: "Schönmackers Status",
+    description: "Kompakte Übersicht der nächsten Abholung und der Haushaltszuständigkeit.",
+    preview: true,
+  });
+}
+
+window.customBadges = window.customBadges || [];
+if (!window.customBadges.some((badge) => badge.type === "schoenmackers-rotation-badge")) {
+  window.customBadges.push({
+    type: "schoenmackers-rotation-badge",
+    name: "Schönmackers Zuständigkeit",
+    description: "Zeigt die aktuell verantwortliche Partei und deine nächste Runde.",
+    preview: true,
+    documentationURL: "https://github.com/steadam96/ha-schoenmackers#lovelace-badges",
+  });
+}
+if (!window.customBadges.some((badge) => badge.type === "schoenmackers-pickup-badge")) {
+  window.customBadges.push({
+    type: "schoenmackers-pickup-badge",
+    name: "Schönmackers nächste Tonne",
+    description: "Zeigt, welche Müllarten als Nächstes abgeholt werden.",
+    preview: true,
+    documentationURL: "https://github.com/steadam96/ha-schoenmackers#lovelace-badges",
+  });
+}

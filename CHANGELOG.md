@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.5.5
+
+### Neu
+
+- Optionale Zuständigkeitsrotation für Mehrparteienhäuser mit nummerierten Parteien.
+- Monatlicher Wechsel am Monatsersten oder wöchentlicher Wechsel an einem frei wählbaren Wochentag um 00:00 Uhr.
+- Konfigurierbares Startdatum, erste zuständige Partei und eigene Partei.
+- Neuer Zuständigkeits-Sensor mit aktueller Partei, eigenem Zuständigkeitsstatus und nächstem eigenen Turn.
+- Neue Lovelace-Statuskarte sowie Dashboard-Badges für Zuständigkeit und nächste Abholung.
+- Lovelace-JavaScript-Ressource wird im Speichermodus automatisch und startverzögert registriert; vorhandene Einträge werden aktualisiert statt dupliziert.
+- Cache-Kennung der Dashboard-JavaScript-Datei wird aus dem Dateiinhalt berechnet, damit Frontend-Änderungen auch ohne Integrationsversionswechsel zuverlässig neu geladen werden.
+- YAML-Ressourcenmodus mit manueller Ressourcendeklaration dokumentiert.
+- Überarbeitete README mit Installationsanleitung, Karten-/Badge-Beispielen und Attributübersicht.
+- Veralteter Geräte-Registry-Aufruf durch die pro Config-Entry eindeutige API ersetzt.
+- Die Rotation steuert ausschließlich die vorhandenen Erinnerungen anhand des tatsächlichen Abholdatums; Müllarten, Zeiten und Benachrichtigungsziele bleiben unverändert.
+- Die Test-Erinnerung bleibt unabhängig von der Rotation.
+
+### Tests
+
+- Regressionstests für monatliche und wöchentliche Rotation an allen Wochentagen, Statussensor, Erinnerungssperre und Test-Bypass.
+
 ## 0.5.4
 
 ### HACS-Veröffentlichung

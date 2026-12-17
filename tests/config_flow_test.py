@@ -98,16 +98,26 @@ async def main():
     by_key = {marker.schema: selector for marker, selector in schema.items()}
     assert set(by_key) == {
         "reminder_eve_enabled", "reminder_eve_time", "reminder_day_enabled", "reminder_day_time",
-        "reminder_waste_types", "notify_services", "notify_entities", "notify_persistent"}
+        "reminder_waste_types", "notify_services", "notify_entities", "notify_persistent",
+        "rotation_enabled", "rotation_party_count", "rotation_my_party", "rotation_start_party",
+        "rotation_mode", "rotation_start_date", "rotation_weekday"}
     values = [o["value"] for o in by_key["notify_services"].config.options]
     assert values == ["mobile_app_handy", "nicht_mehr_vorhanden", "telegram"], values   # ohne send_message
     waste_values = [o["value"] for o in by_key["reminder_waste_types"].config.options]
     assert "restmuell" in waste_values and "sonstige" in waste_values
+    weekday_values = [o["value"] for o in by_key["rotation_weekday"].config.options]
+    assert weekday_values == [str(number) for number in range(7)], weekday_values
     s = options_flow.suggested
+    assert s["rotation_weekday"] == "2"
     assert s["reminder_eve_time"] == "19:45:00" and s["reminder_day_time"] == "07:00:00"   # gespeichert vor Standard
     assert s["reminder_eve_enabled"] is True and s["reminder_day_enabled"] is False
     saved = await options_flow.async_step_init({"reminder_day_enabled": True, "reminder_day_time": "06:15:00"})
     assert saved == {"type": "create_entry", "data": {"reminder_day_enabled": True, "reminder_day_time": "06:15:00"}}
+    invalid = await options_flow.async_step_init({
+        "rotation_enabled": True, "rotation_party_count": 2,
+        "rotation_my_party": "3", "rotation_start_party": "1",
+    })
+    assert invalid["type"] == "form" and invalid["errors"] == {"base": "invalid_rotation"}
     print("OK: config flow (3-value loader result, unique id, errors) and options flow")
 
 

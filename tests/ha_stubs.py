@@ -228,8 +228,13 @@ def install():
         DROPDOWN = "dropdown"
         LIST = "list"
 
+    class NumberSelectorMode(enum.Enum):
+        BOX = "box"
+
     _module("homeassistant.helpers.selector",
-            BooleanSelector=_Selector, TimeSelector=_Selector,
+            BooleanSelector=_Selector, TimeSelector=_Selector, DateSelector=_Selector,
+            NumberSelector=_Selector, NumberSelectorConfig=_Config,
+            NumberSelectorMode=NumberSelectorMode,
             EntitySelector=_Selector, SelectSelector=_Selector,
             EntitySelectorConfig=_Config, SelectSelectorConfig=_Config,
             SelectSelectorMode=SelectSelectorMode)

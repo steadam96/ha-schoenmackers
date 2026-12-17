@@ -1,25 +1,38 @@
 # Changelog
 
-## 0.5.5
+## 0.5.5 – 17.12.2026
 
 ### Neu
 
-- Optionale Zuständigkeitsrotation für Mehrparteienhäuser mit nummerierten Parteien.
-- Monatlicher Wechsel am Monatsersten oder wöchentlicher Wechsel an einem frei wählbaren Wochentag um 00:00 Uhr.
+- Optionale Zuständigkeitsrotation für Mehrparteienhäuser mit 2 bis 20 nummerierten Parteien.
+- Monatlicher Wechsel am Monatsersten oder wöchentlicher Wechsel an einem frei wählbaren Wochentag, jeweils um 00:00 Uhr.
 - Konfigurierbares Startdatum, erste zuständige Partei und eigene Partei.
-- Neuer Zuständigkeits-Sensor mit aktueller Partei, eigenem Zuständigkeitsstatus und nächstem eigenen Turn.
-- Neue Lovelace-Statuskarte sowie Dashboard-Badges für Zuständigkeit und nächste Abholung.
-- Lovelace-JavaScript-Ressource wird im Speichermodus automatisch und startverzögert registriert; vorhandene Einträge werden aktualisiert statt dupliziert.
-- Cache-Kennung der Dashboard-JavaScript-Datei wird aus dem Dateiinhalt berechnet, damit Frontend-Änderungen auch ohne Integrationsversionswechsel zuverlässig neu geladen werden.
-- YAML-Ressourcenmodus mit manueller Ressourcendeklaration dokumentiert.
-- Überarbeitete README mit Installationsanleitung, Karten-/Badge-Beispielen und Attributübersicht.
-- Veralteter Geräte-Registry-Aufruf durch die pro Config-Entry eindeutige API ersetzt.
-- Die Rotation steuert ausschließlich die vorhandenen Erinnerungen anhand des tatsächlichen Abholdatums; Müllarten, Zeiten und Benachrichtigungsziele bleiben unverändert.
-- Die Test-Erinnerung bleibt unabhängig von der Rotation.
+- Neuer Zuständigkeits-Sensor mit aktiver Partei, eigenem Zuständigkeitsstatus und nächster eigener Runde.
+- Neue kompakte Lovelace-Statuskarte für Zuständigkeit und nächste Abholung.
+- Zwei Dashboard-Badges: aktuelle Zuständigkeit und nächste Abholung.
 
-### Tests
+### Verbesserungen
 
-- Regressionstests für monatliche und wöchentliche Rotation an allen Wochentagen, Statussensor, Erinnerungssperre und Test-Bypass.
+- Automatische Lovelace-Ressourcenregistrierung im Speichermodus nach vollständigem Home-Assistant-Start.
+- Vorhandene Ressourcen mit demselben Dateipfad werden aktualisiert statt doppelt angelegt.
+- Inhaltsbasierter SHA-256-Kurzhash als Cache-Kennung: Änderungen an der JavaScript-Datei erzeugen automatisch eine neue Ressourcen-URL, auch wenn die Integrationsversion unverändert bleibt.
+- YAML-Ressourcenmodus wird erkannt und dokumentiert; dort bleibt die Ressourcendeklaration in `configuration.yaml` erforderlich.
+- Veralteter Geräte-Registry-Aufruf durch den pro Config-Entry eindeutigen Lookup ersetzt.
+- README um Einrichtung, Rotation, Statuskarte, Badges, Ressourceneinbindung und Fehlerbehebung ergänzt.
+
+### Erinnerungen
+
+- Die Zuständigkeitsrotation steuert ausschließlich bestehende automatische Erinnerungen anhand des tatsächlichen Abholdatums. Bei Vortagserinnerungen gilt dadurch die Partei des Abholtages.
+- Müllarten, Erinnerungszeiten und Benachrichtigungsziele bleiben unverändert.
+- Manuelle Test-Erinnerungen umgehen weiterhin die Rotationssperre.
+
+### Tests und Qualität
+
+- Regressionstests für monatliche und wöchentliche Rotation sowie alle sieben möglichen Wechseltage.
+- Tests für Zuständigkeits-Sensor, Erinnerungssperre und Test-Bypass.
+- Frontend-Tests für Registrierung von Statuskarte und Badges.
+- Tests für automatische Ressourcenanlage, Versions-/Hash-Aktualisierung, Duplikatvermeidung und YAML-Modus.
+- GitHub Actions: Integrationstests, Hassfest und HACS-Validierung erfolgreich.
 
 ## 0.5.4
 

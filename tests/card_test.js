@@ -23,6 +23,22 @@ const Card = defined["schoenmackers-waste-card"];
 assert(Card, "card registered");
 assert(defined["schoenmackers-waste-card-editor"], "editor registered");
 
+assert(defined["schoenmackers-status-card"], "status card registered");
+assert(defined["schoenmackers-rotation-badge"], "rotation badge registered");
+assert(defined["schoenmackers-pickup-badge"], "pickup badge registered");
+assert(
+  (window.customCards || []).some((card) => card.type === "schoenmackers-status-card"),
+  "status card is discoverable in the card picker"
+);
+assert(
+  (window.customBadges || []).some((badge) => badge.type === "schoenmackers-rotation-badge"),
+  "rotation badge is discoverable in the badge picker"
+);
+assert(
+  (window.customBadges || []).some((badge) => badge.type === "schoenmackers-pickup-badge"),
+  "pickup badge is discoverable in the badge picker"
+);
+
 const iso = (offset) => {
   const d = new Date(); d.setDate(d.getDate() + offset);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

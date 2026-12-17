@@ -9,6 +9,8 @@
 - Konfigurierbares Startdatum, erste zuständige Partei und eigene Partei.
 - Neuer Zuständigkeits-Sensor mit aktueller Partei, eigenem Zuständigkeitsstatus und nächstem eigenen Turn.
 - Neue Lovelace-Statuskarte sowie Dashboard-Badges für Zuständigkeit und nächste Abholung.
+- Lovelace-JavaScript-Ressource wird im Speichermodus automatisch und startverzögert registriert; vorhandene Einträge werden aktualisiert statt dupliziert.
+- YAML-Ressourcenmodus mit manueller Ressourcendeklaration dokumentiert.
 - Überarbeitete README mit Installationsanleitung, Karten-/Badge-Beispielen und Attributübersicht.
 - Veralteter Geräte-Registry-Aufruf durch die pro Config-Entry eindeutige API ersetzt.
 - Die Rotation steuert ausschließlich die vorhandenen Erinnerungen anhand des tatsächlichen Abholdatums; Müllarten, Zeiten und Benachrichtigungsziele bleiben unverändert.

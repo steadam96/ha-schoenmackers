@@ -9,8 +9,9 @@
   ],
   "config_flow": true,
   "dependencies": [
+    "frontend",
     "http",
-    "frontend"
+    "lovelace"
   ],
   "documentation": "https://github.com/steadam96/ha-schoenmackers",
   "integration_type": "service",

@@ -189,6 +189,18 @@ Der Sensor **Zuständigkeit** zeigt die aktuelle Partei und das Datum deiner nä
 
 Die vollständige Karte zeigt die kommenden Abholtage gruppiert nach Datum mit Symbolen und Farben für die Müllarten.
 
+Die JavaScript-Ressource wird im normalen Lovelace-Speichermodus automatisch nach dem vollständigen Home-Assistant-Start registriert beziehungsweise bei einem Versionswechsel aktualisiert. Eine manuelle Ressource ist dort nicht erforderlich.
+
+Bei **YAML-Ressourcenmodus** kann die Integration die schreibgeschützte Ressourcenliste nicht ändern. In diesem Sonderfall muss der Eintrag selbst in `configuration.yaml` gepflegt werden:
+
+~~~yaml
+lovelace:
+  resource_mode: yaml
+  resources:
+    - url: /schoenmackers_static/schoenmackers-waste-card.js?v=0.5.5
+      type: module
+~~~
+
 Im Dashboard über **Karte hinzufügen → Schönmackers Müllkalender** auswählen oder YAML verwenden:
 
 ~~~yaml

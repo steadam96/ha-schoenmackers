@@ -2,37 +2,23 @@
 
 from __future__ import annotations
 
-import logging
-from pathlib import Path
-
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.typing import ConfigType
 
-from .const import CARD_URL, DOMAIN, PLATFORMS, VERSION
+from .const import DOMAIN, PLATFORMS
 from .coordinator import SchoenmackersConfigEntry, SchoenmackersCoordinator
+from .frontend import async_setup_frontend
 from .reminder_manager import ReminderManager
-
-_LOGGER = logging.getLogger(__name__)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Serve the optional Lovelace card so no manual copy to /config/www is needed."""
-    card = Path(__file__).parent / "www" / "schoenmackers-waste-card.js"
-    try:
-        from homeassistant.components.frontend import add_extra_js_url
-        from homeassistant.components.http import StaticPathConfig
-
-        await hass.http.async_register_static_paths(
-            [StaticPathConfig(CARD_URL, str(card), False)]
-        )
-        add_extra_js_url(hass, f"{CARD_URL}?v={VERSION}")
-    except Exception as err:  # noqa: BLE001 - the card is optional, never block the integration
-        _LOGGER.warning("Die Schönmackers-Lovelace-Karte konnte nicht bereitgestellt werden: %s", err)
+    """Serve the dashboard module and register it as a Lovelace resource."""
+    await async_setup_frontend(hass)
     return True
 
 

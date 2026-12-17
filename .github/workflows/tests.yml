@@ -24,6 +24,8 @@ jobs:
         run: python -m compileall -q custom_components/schoenmackers
       - name: Check Lovelace card JavaScript
         run: node --check custom_components/schoenmackers/www/schoenmackers-waste-card.js
+      - name: Test Lovelace card registration and data logic
+        run: node tests/card_test.js
       - name: Run smoke and regression tests
         shell: bash
         run: |

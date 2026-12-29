@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.7b0 – Beta
+
+### Behoben
+
+- Ein fehlgeschlagener erster Kalenderabruf im neuen Monat plant den dreistündigen Wiederholungsversuch jetzt auch dann, wenn der initiale Setup-Refresh vor dem Start der Zeitplanung ausgeführt wird.
+- Verpasste Müll-Erinnerungen werden beim Home-Assistant-Start auch dann zum Nachholen registriert, wenn Home Assistant während des Integrations-Setups noch den Zustand `not_running` hat.
+
+### Tests
+
+- Regressionstest für die tatsächliche Reihenfolge aus initialem Refresh und anschließendem Start der Zeitplanung.
+- Regressionstest für das Nachholen von Erinnerungen bei `CoreState.not_running`.
+
 ## 0.5.6 – 29.12.2026
 
 ### Behoben

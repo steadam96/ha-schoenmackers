@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.6 – 29.12.2026
+
+### Behoben
+
+- Datei-Zugriffe bei der Lovelace-Registrierung laufen jetzt über den Executor und blockieren nicht mehr den Home-Assistant-Event-Loop.
+
+
 ## 0.5.5 – 17.12.2026
 
 ### Neu

@@ -15,6 +15,7 @@ load_package()
 
 START_CALLBACKS = []
 EXTRA_JS_URLS = []
+EXECUTOR_JOBS = []
 
 
 class FakeResourceStorageCollection:
@@ -65,6 +66,11 @@ class FakeHTTP:
 
     async def async_register_static_paths(self, paths):
         self.paths.extend(paths)
+
+
+async def _async_add_executor_job(func, *args):
+    EXECUTOR_JOBS.append(func.__name__)
+    return await asyncio.to_thread(func, *args)
 
 
 def _module(name, **attrs):
@@ -121,6 +127,7 @@ async def main():
     hass = SimpleNamespace(
         data={"lovelace": SimpleNamespace(resource_mode="storage", resources=resources)},
         http=FakeHTTP(),
+        async_add_executor_job=_async_add_executor_job,
     )
 
     await frontend.async_setup_frontend(hass)
@@ -128,6 +135,7 @@ async def main():
     assert hass.http.paths[0].url_path == frontend.CARD_URL
     assert hass.http.paths[0].cache_headers is False
     assert len(START_CALLBACKS) == 1
+    assert EXECUTOR_JOBS == ["is_file", "_build_resource_url"]
 
     # A content-derived cache key changes whenever the JS file changes,
     # even if the integration/manifest version stays the same.
@@ -158,7 +166,8 @@ async def main():
         [{"id": "manual", "url": f"{frontend.CARD_URL}?v=0.5.53", "type": "js"}]
     )
     old_hass = SimpleNamespace(
-        data={"lovelace": SimpleNamespace(resource_mode="storage", resources=old_resources)}
+        data={"lovelace": SimpleNamespace(resource_mode="storage", resources=old_resources)},
+        async_add_executor_job=_async_add_executor_job,
     )
     await frontend._async_register_lovelace_resource(old_hass)
     assert old_resources.items == [
@@ -176,7 +185,8 @@ async def main():
                 resource_mode="yaml",
                 resources=SimpleNamespace(async_items=lambda: []),
             )
-        }
+        },
+        async_add_executor_job=_async_add_executor_job,
     )
     EXTRA_JS_URLS.clear()
     await frontend._async_register_lovelace_resource(yaml_hass)

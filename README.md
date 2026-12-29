@@ -2,7 +2,7 @@
 
 [![HACS](https://img.shields.io/badge/HACS-Custom%20Integration-41BDF5.svg)](https://hacs.xyz/)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.11%2B-18BCF2.svg)](https://www.home-assistant.io/)
-[![Version](https://img.shields.io/badge/Version-0.5.5-blue.svg)](https://github.com/steadam96/ha-schoenmackers/releases)
+[![Version](https://img.shields.io/badge/Version-0.5.6-blue.svg)](https://github.com/steadam96/ha-schoenmackers/releases)
 
 Die Custom Integration lädt den Schönmackers-Abfallkalender adressbezogen in Home Assistant. Sie erstellt einen Kalender, Sensoren für die nächsten Abholungen, optionale Erinnerungen und – für Mehrparteienhäuser – eine monatliche oder wöchentliche Zuständigkeitsrotation.
 

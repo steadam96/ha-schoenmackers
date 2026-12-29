@@ -99,7 +99,7 @@ class ReminderManager:
 
         # Nur nach einem Home-Assistant-Neustart nachholen, nicht nach dem Speichern
         # der Optionen (das lädt die Integration ebenfalls neu).
-        if self.settings.reminders and self.hass.state is CoreState.starting:
+        if self.settings.reminders and self.hass.state is not CoreState.running:
             unsub = async_at_started(self.hass, self._async_started)
             if unsub is not None:
                 self._unsubs.append(unsub)

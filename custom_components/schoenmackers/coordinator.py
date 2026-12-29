@@ -130,6 +130,10 @@ class SchoenmackersCoordinator(DataUpdateCoordinator[list[WasteEvent]]):
         self._remove_daily_listener = async_track_time_change(
             self.hass, self._async_daily_tick, hour=0, minute=0, second=5
         )
+        # The first refresh runs before scheduling during config-entry setup.
+        # If it failed and used the cache, register its retry now that timers run.
+        if self.last_refresh_error is not None:
+            self._schedule_retry()
 
     @callback
     def async_stop_scheduling(self) -> None:

@@ -27,7 +27,7 @@ def _build_resource_url(card_path: Path) -> str:
 async def async_setup_frontend(hass: HomeAssistant) -> None:
     """Serve the bundled JavaScript and schedule Lovelace registration."""
     card_path = Path(__file__).parent / "www" / "schoenmackers-waste-card.js"
-    if not card_path.is_file():
+    if not await hass.async_add_executor_job(card_path.is_file):
         _LOGGER.warning(
             "Die Schönmackers-Lovelace-Datei wurde nicht gefunden: %s", card_path
         )
@@ -48,7 +48,7 @@ async def async_setup_frontend(hass: HomeAssistant) -> None:
     # development: the JavaScript can change without a manifest version bump.
     # Include a digest of the installed file so every frontend change gets a new
     # URL automatically, without asking users to edit Lovelace resources.
-    resource_url = _build_resource_url(card_path)
+    resource_url = await hass.async_add_executor_job(_build_resource_url, card_path)
 
     async def _register_after_start(hass: HomeAssistant) -> None:
         await _async_register_lovelace_resource(hass, resource_url)
@@ -69,12 +69,14 @@ async def _async_register_lovelace_resource(
     """Add or update the module in Lovelace storage after Home Assistant starts."""
     if resource_url is None:
         card_path = Path(__file__).parent / "www" / "schoenmackers-waste-card.js"
-        if not card_path.is_file():
+        if not await hass.async_add_executor_job(card_path.is_file):
             _LOGGER.warning(
                 "Die Schönmackers-Lovelace-Datei wurde nicht gefunden: %s", card_path
             )
             return
-        resource_url = _build_resource_url(card_path)
+        resource_url = await hass.async_add_executor_job(
+            _build_resource_url, card_path
+        )
     lovelace_data = hass.data.get(LOVELACE_DATA)
     resources = getattr(lovelace_data, "resources", None)
 

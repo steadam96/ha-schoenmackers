@@ -62,6 +62,7 @@ def install():
             ClientSession=object, ClientTimeout=lambda **kw: None)
 
     class CoreState(enum.Enum):
+        not_running = "not_running"
         starting = "starting"
         running = "running"
 

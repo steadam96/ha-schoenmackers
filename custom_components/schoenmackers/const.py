@@ -1,8 +1,8 @@
-"""Constants for the Schönmackers integration."""
+"Schönmackers integration constants"
 
 DOMAIN = "schoenmackers"
 PLATFORMS = ["calendar", "sensor", "binary_sensor", "button"]
-VERSION = "0.5.6"
+VERSION = "0.5.8b0"
 
 CONF_MUNICIPALITY = "municipality"
 CONF_ICS_URL = "ics_url"

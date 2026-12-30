@@ -95,7 +95,7 @@ class SchoenmackersWasteCard extends HTMLElement {
   _createIcon(icon, color) {
     const element = document.createElement("ha-icon");
     element.setAttribute("icon", icon);
-    element.style.color = color;
+    if (color) element.style.color = color;
     element.setAttribute("aria-hidden", "true");
     return element;
   }
@@ -195,10 +195,15 @@ class SchoenmackersWasteCard extends HTMLElement {
   _appendStyles() {
     const style = document.createElement("style");
     style.textContent = `
-      :host { display: block; }
+      :host {
+        display: block;
+      }
       ha-card {
-        padding: 18px 20px 14px;
+        padding: var(--schoenmackers-card-padding, 18px 20px 14px);
         overflow: hidden;
+        background: var(--schoenmackers-card-background, var(--ha-card-background, var(--card-background-color)));
+        color: var(--schoenmackers-card-text-color, var(--primary-text-color));
+        border-radius: var(--schoenmackers-card-border-radius, var(--ha-card-border-radius, 12px));
       }
       .heading {
         display: flex;
@@ -208,44 +213,44 @@ class SchoenmackersWasteCard extends HTMLElement {
         margin-bottom: 15px;
       }
       .title {
-        color: var(--primary-text-color);
+        color: var(--schoenmackers-title-color, var(--primary-text-color));
         font-size: 1.12rem;
         font-weight: 600;
         line-height: 1.35;
       }
       .subtitle {
-        color: var(--secondary-text-color);
+        color: var(--schoenmackers-secondary-text-color, var(--secondary-text-color));
         font-size: 0.82rem;
         margin-top: 3px;
       }
       .count {
         flex: 0 0 auto;
-        color: var(--secondary-text-color);
-        background: var(--secondary-background-color);
+        color: var(--schoenmackers-count-text-color, var(--secondary-text-color));
+        background: var(--schoenmackers-count-background, var(--secondary-background-color));
         border-radius: 999px;
         padding: 5px 9px;
         font-size: 0.75rem;
         white-space: nowrap;
       }
-      .date-list { display: grid; gap: 9px; }
+      .date-list { display: grid; gap: var(--schoenmackers-row-gap, 9px); }
       .date-row {
         display: grid;
         grid-template-columns: minmax(88px, 112px) minmax(0, 1fr);
         align-items: center;
         gap: 10px;
         padding: 9px 0;
-        border-top: 1px solid var(--divider-color);
+        border-top: 1px solid var(--schoenmackers-divider-color, var(--divider-color));
       }
       .date-info { min-width: 0; }
       .relative {
         display: block;
-        color: var(--primary-text-color);
+        color: var(--schoenmackers-title-color, var(--primary-text-color));
         font-size: 0.88rem;
         font-weight: 600;
       }
       .calendar-date {
         display: block;
-        color: var(--secondary-text-color);
+        color: var(--schoenmackers-secondary-text-color, var(--secondary-text-color));
         font-size: 0.74rem;
         margin-top: 2px;
         text-transform: capitalize;
@@ -263,15 +268,16 @@ class SchoenmackersWasteCard extends HTMLElement {
         align-items: center;
         gap: 6px;
         max-width: 100%;
-        border-radius: 999px;
-        padding: 5px 9px 5px 7px;
-        background: color-mix(in srgb, var(--waste-color) 12%, var(--card-background-color, var(--ha-card-background, white)));
-        color: var(--primary-text-color);
-        font-size: 0.78rem;
+        border-radius: var(--schoenmackers-item-badge-radius, 999px);
+        padding: var(--schoenmackers-item-badge-padding, 5px 9px 5px 7px);
+        background: var(--schoenmackers-item-badge-background, color-mix(in srgb, var(--waste-color, #777) 12%, var(--card-background-color, var(--ha-card-background, white))));
+        color: var(--schoenmackers-item-badge-text-color, var(--primary-text-color));
+        font-size: var(--schoenmackers-item-badge-font-size, 0.78rem);
         line-height: 1.2;
       }
       .badge ha-icon {
-        --mdc-icon-size: 17px;
+        --mdc-icon-size: var(--schoenmackers-item-icon-size, 17px);
+        color: var(--schoenmackers-item-icon-color, var(--waste-color, #777));
         flex: 0 0 auto;
       }
       .badge-label {
@@ -280,21 +286,21 @@ class SchoenmackersWasteCard extends HTMLElement {
         white-space: nowrap;
       }
       .empty {
-        color: var(--secondary-text-color);
+        color: var(--schoenmackers-secondary-text-color, var(--secondary-text-color));
         font-size: 0.9rem;
         padding: 12px 0 5px;
       }
       .more {
-        border-top: 1px solid var(--divider-color);
-        color: var(--secondary-text-color);
+        border-top: 1px solid var(--schoenmackers-divider-color, var(--divider-color));
+        color: var(--schoenmackers-secondary-text-color, var(--secondary-text-color));
         font-size: 0.78rem;
         padding-top: 10px;
         margin-top: 8px;
       }
       @media (max-width: 420px) {
-        ha-card { padding: 16px; }
+        ha-card { padding: var(--schoenmackers-card-padding-mobile, 16px); }
         .date-row { grid-template-columns: 82px minmax(0, 1fr); gap: 7px; }
-        .badge { font-size: 0.74rem; padding: 5px 7px; }
+        .badge { font-size: var(--schoenmackers-item-badge-font-size-mobile, 0.74rem); padding: var(--schoenmackers-item-badge-padding-mobile, 5px 7px); }
       }
     `;
     this.shadowRoot.append(style);
@@ -382,7 +388,7 @@ class SchoenmackersWasteCard extends HTMLElement {
           const badge = document.createElement("span");
           badge.className = "badge";
           badge.style.setProperty("--waste-color", pickup.color);
-          badge.append(this._createIcon(pickup.icon, pickup.color));
+          badge.append(this._createIcon(pickup.icon));
           const label = document.createElement("span");
           label.className = "badge-label";
           label.textContent = pickup.label;
@@ -592,15 +598,59 @@ function schoenmackersWasteSummary(items, limit) {
 function schoenmackersAddBadge(host, label, content, icon, color, title) {
   if (!host.shadowRoot) host.attachShadow({ mode: "open" });
   const style = document.createElement("style");
-  style.textContent = ":host{display:inline-flex;max-width:100%;}ha-badge{max-width:100%;--badge-color:" +
-    (color || "var(--secondary-text-color)") + ";}ha-icon{color:var(--badge-color);}";
-  const badge = document.createElement("ha-badge");
-  if (label) badge.setAttribute("label", label);
+  style.textContent = `
+    :host {
+      display: inline-flex;
+      max-width: 100%;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--schoenmackers-badge-gap, 6px);
+      max-width: 100%;
+      box-sizing: border-box;
+      border-radius: var(--schoenmackers-badge-border-radius, 999px);
+      padding: var(--schoenmackers-badge-padding, 5px 10px);
+      background: var(--schoenmackers-badge-background, color-mix(in srgb, var(--schoenmackers-badge-color, var(--schoenmackers-badge-default-color, var(--secondary-text-color))) 14%, var(--card-background-color, var(--ha-card-background, white))));
+      color: var(--schoenmackers-badge-text-color, var(--primary-text-color));
+      font-size: var(--schoenmackers-badge-font-size, 0.8rem);
+      line-height: 1.25;
+    }
+    .badge-label {
+      color: var(--schoenmackers-badge-label-color, var(--secondary-text-color));
+      white-space: nowrap;
+    }
+    .badge-content {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    ha-icon {
+      color: var(--schoenmackers-badge-icon-color, var(--schoenmackers-badge-color, var(--schoenmackers-badge-default-color, var(--secondary-text-color))));
+      --mdc-icon-size: var(--schoenmackers-badge-icon-size, 18px);
+      flex: 0 0 auto;
+    }
+  `;
+  const badge = document.createElement("span");
+  badge.className = "badge";
+  badge.style.setProperty("--schoenmackers-badge-default-color", color || "var(--secondary-text-color)");
   if (title) badge.title = title;
+  if (label) {
+    const labelElement = document.createElement("span");
+    labelElement.className = "badge-label";
+    labelElement.textContent = label;
+    badge.append(labelElement);
+  }
   const iconElement = document.createElement("ha-icon");
-  iconElement.setAttribute("slot", "icon");
   iconElement.setAttribute("icon", icon || "mdi:calendar");
-  badge.append(iconElement, document.createTextNode(content || "Nicht verfügbar"));
+  iconElement.setAttribute("aria-hidden", "true");
+  badge.append(iconElement);
+  const contentElement = document.createElement("span");
+  contentElement.className = "badge-content";
+  contentElement.textContent = content || "Nicht verfügbar";
+  badge.append(contentElement);
+  badge.setAttribute("aria-label", [label, content].filter(Boolean).join(": "));
   host.shadowRoot.replaceChildren(style, badge);
 }
 
@@ -747,15 +797,15 @@ class SchoenmackersStatusCard extends HTMLElement {
     const style = document.createElement("style");
     style.textContent = [
       ":host{display:block;}",
-      "ha-card{padding:14px 16px;}",
-      ".title{font-weight:600;font-size:1rem;margin-bottom:12px;color:var(--primary-text-color);}",
-      ".rows{display:grid;gap:12px;}",
+      "ha-card{padding:var(--schoenmackers-status-card-padding,14px 16px);background:var(--schoenmackers-status-card-background,var(--ha-card-background,var(--card-background-color)));color:var(--schoenmackers-status-card-text-color,var(--primary-text-color));border-radius:var(--schoenmackers-status-card-radius,var(--ha-card-border-radius,12px));}",
+      ".title{font-weight:600;font-size:1rem;margin-bottom:12px;color:var(--schoenmackers-status-title-color,var(--primary-text-color));}",
+      ".rows{display:grid;gap:var(--schoenmackers-status-row-gap,12px);}",
       ".row{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:center;}",
-      ".icon{display:flex;align-items:center;justify-content:center;color:var(--secondary-text-color);}",
+      ".icon{display:flex;align-items:center;justify-content:center;color:var(--schoenmackers-status-icon-color,var(--secondary-text-color));}",
       ".icon ha-icon{--mdc-icon-size:22px;}",
-      ".label{font-size:.76rem;color:var(--secondary-text-color);}",
-      ".value{font-size:.94rem;font-weight:600;color:var(--primary-text-color);margin-top:2px;}",
-      ".detail{font-size:.78rem;color:var(--secondary-text-color);margin-top:2px;}",
+      ".label{font-size:.76rem;color:var(--schoenmackers-status-secondary-color,var(--secondary-text-color));}",
+      ".value{font-size:.94rem;font-weight:600;color:var(--schoenmackers-status-title-color,var(--primary-text-color));margin-top:2px;}",
+      ".detail{font-size:.78rem;color:var(--schoenmackers-status-secondary-color,var(--secondary-text-color));margin-top:2px;}",
     ].join("\n");
 
     const card = document.createElement("ha-card");

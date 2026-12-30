@@ -2,7 +2,7 @@
 
 [![HACS](https://img.shields.io/badge/HACS-Custom%20Integration-41BDF5.svg)](https://hacs.xyz/)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-2026.11%2B-18BCF2.svg)](https://www.home-assistant.io/)
-[![Version](https://img.shields.io/badge/Version-0.5.6-blue.svg)](https://github.com/steadam96/ha-schoenmackers/releases)
+[![Version](https://img.shields.io/badge/Version-0.5.8b1-orange.svg)](https://github.com/steadam96/ha-schoenmackers/releases)
 
 Die Custom Integration lädt den Schönmackers-Abfallkalender adressbezogen in Home Assistant. Sie erstellt einen Kalender, Sensoren für die nächsten Abholungen, optionale Erinnerungen und – für Mehrparteienhäuser – eine monatliche oder wöchentliche Zuständigkeitsrotation.
 
@@ -199,7 +199,7 @@ Bei **YAML-Ressourcenmodus** verwaltet Home Assistant die Ressourcenliste schrei
 lovelace:
   resource_mode: yaml
   resources:
-    - url: /schoenmackers_static/schoenmackers-waste-card.js?v=0.5.6
+    - url: /schoenmackers_static/schoenmackers-waste-card.js?v=0.5.8b0
       type: module
 ~~~
 
@@ -223,6 +223,55 @@ Optionale Konfiguration:
 | entity_ids | Liste der zu berücksichtigenden Übersichts-Sensoren |
 | max_dates | Anzahl der angezeigten Abholtage, 1 bis 14 (Standard 5) |
 
+### Design anpassen (optional mit card-mod)
+
+Ab v0.5.8 stellen die Karten eigene CSS-Variablen bereit. Damit lassen sich Farben, Hintergründe, Ecken, Abstände und Typografie anpassen, ohne die JavaScript-Datei zu verändern. **card-mod ist optional**; ohne card-mod bleibt die Karte im Home-Assistant-Theme gestaltet.
+
+Beispiel für die Müllkalender-Karte:
+
+~~~yaml
+type: custom:schoenmackers-waste-card
+title: Müllkalender
+max_dates: 5
+card_mod:
+  style: |
+    :host {
+      --schoenmackers-card-background: rgba(25, 35, 50, 0.9);
+      --schoenmackers-card-text-color: white;
+      --schoenmackers-card-border-radius: 20px;
+      --schoenmackers-card-padding: 22px;
+      --schoenmackers-title-color: white;
+      --schoenmackers-secondary-text-color: #b8c5d6;
+      --schoenmackers-divider-color: rgba(255, 255, 255, 0.18);
+      --schoenmackers-item-badge-background: rgba(255, 255, 255, 0.12);
+      --schoenmackers-item-badge-text-color: white;
+      --schoenmackers-item-badge-radius: 8px;
+      --schoenmackers-item-badge-padding: 6px 10px;
+      --schoenmackers-item-icon-size: 19px;
+    }
+~~~
+
+Wichtige Variablen der Müllkalender-Karte:
+
+| CSS-Variable | Wirkung |
+|---|---|
+| `--schoenmackers-card-background` | Kartenhintergrund |
+| `--schoenmackers-card-text-color` | Standard-Textfarbe |
+| `--schoenmackers-card-border-radius` | Eckenradius |
+| `--schoenmackers-card-padding` | Innenabstand |
+| `--schoenmackers-title-color` | Titel- und hervorgehobene Textfarbe |
+| `--schoenmackers-secondary-text-color` | Untertitel und Zusatztexte |
+| `--schoenmackers-divider-color` | Trennlinien |
+| `--schoenmackers-item-badge-background` | Hintergrund der Müllart-Badges |
+| `--schoenmackers-item-badge-text-color` | Textfarbe der Müllart-Badges |
+| `--schoenmackers-item-badge-radius` | Eckenradius der Müllart-Badges |
+| `--schoenmackers-item-badge-padding` | Innenabstand der Müllart-Badges |
+| `--schoenmackers-item-badge-font-size` | Schriftgröße der Müllart-Badges |
+| `--schoenmackers-item-icon-color` | Symbolfarbe (Standard: Farbe der jeweiligen Müllart) |
+| `--schoenmackers-item-icon-size` | Symbolgröße |
+
+Die Standardwerte orientieren sich weiterhin am Home-Assistant-Theme. Individuelle CSS-Variablen überschreiben nur die jeweils angepassten Eigenschaften.
+
 ## Lovelace-Statuskarte
 
 Die kompakte Statuskarte kombiniert die aktuelle Zuständigkeit und die nächste Abholung. Sie kann frei zwischen normalen Dashboard-Karten platziert werden.
@@ -244,6 +293,28 @@ pickup_entity: sensor.DEIN_NAECHSTE_ABHOLUNG_SENSOR
 Ohne Entity-Angaben versucht die Karte, die passenden Schönmackers-Sensoren automatisch zu finden. Bei mehreren eingerichteten Adressen empfiehlt sich die explizite Auswahl.
 
 Im Karteneditor lassen sich Titel, Sensoren und die Sichtbarkeit der beiden Bereiche einstellen.
+
+### Design anpassen
+
+Auch die Statuskarte unterstützt CSS-Variablen und card-mod:
+
+~~~yaml
+type: custom:schoenmackers-status-card
+title: Müll & Zuständigkeit
+card_mod:
+  style: |
+    :host {
+      --schoenmackers-status-card-background: #202b3b;
+      --schoenmackers-status-card-text-color: white;
+      --schoenmackers-status-card-radius: 18px;
+      --schoenmackers-status-card-padding: 20px;
+      --schoenmackers-status-title-color: white;
+      --schoenmackers-status-secondary-color: #b8c5d6;
+      --schoenmackers-status-icon-color: #80cbc4;
+      --schoenmackers-status-row-gap: 16px;
+    }
+~~~
+
 
 ## Lovelace-Badges
 
@@ -295,6 +366,33 @@ views:
 ~~~
 
 Die Badges sind bewusst kompakt. Für mehrere Informationen und ausführlichere Details ist die Statuskarte vorgesehen.
+
+### Design der Badges anpassen
+
+Die beiden eigenen Badges können ebenfalls mit card-mod gestaltet werden. Dafür wird `card_mod` direkt am jeweiligen Badge eingetragen. Für Dashboard-Badges wird **card-mod v4 oder neuer** empfohlen.
+
+~~~yaml
+badges:
+  - type: custom:schoenmackers-pickup-badge
+    entity: sensor.DEIN_NAECHSTE_ABHOLUNG_SENSOR
+    label: Abholung
+    card_mod:
+      style: |
+        :host {
+          --schoenmackers-badge-background: #263b32;
+          --schoenmackers-badge-text-color: white;
+          --schoenmackers-badge-icon-color: #81c784;
+          --schoenmackers-badge-label-color: #b0bec5;
+          --schoenmackers-badge-border-radius: 10px;
+          --schoenmackers-badge-padding: 7px 12px;
+          --schoenmackers-badge-font-size: 0.9rem;
+          --schoenmackers-badge-icon-size: 20px;
+          --schoenmackers-badge-gap: 8px;
+        }
+~~~
+
+Für die Badges stehen diese Variablen zur Verfügung: `--schoenmackers-badge-background`, `--schoenmackers-badge-text-color`, `--schoenmackers-badge-icon-color`, `--schoenmackers-badge-label-color`, `--schoenmackers-badge-border-radius`, `--schoenmackers-badge-padding`, `--schoenmackers-badge-font-size`, `--schoenmackers-badge-icon-size` und `--schoenmackers-badge-gap`.
+
 
 ## Automationen und Ereignisse
 

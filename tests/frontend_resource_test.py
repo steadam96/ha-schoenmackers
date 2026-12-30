@@ -1,6 +1,7 @@
 """Regression tests for automatic Lovelace resource registration."""
 
 import asyncio
+import json
 from pathlib import Path
 import sys
 import tempfile
@@ -119,6 +120,17 @@ from custom_components.schoenmackers import frontend  # noqa: E402
 
 CARD_PATH = Path(frontend.__file__).parent / "www" / "schoenmackers-waste-card.js"
 RESOURCE_URL = frontend._build_resource_url(CARD_PATH)
+
+# Catch version drift between HACS metadata and the resource cache-buster.
+MANIFEST_PATH = CARD_PATH.parent.parent / "manifest.json"
+MANIFEST_VERSION = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))["version"]
+assert frontend.VERSION == MANIFEST_VERSION, (
+    f"const.VERSION ({frontend.VERSION}) must match manifest.json "
+    f"version ({MANIFEST_VERSION})"
+)
+assert RESOURCE_URL.startswith(f"{frontend.CARD_URL}?v={MANIFEST_VERSION}-"), (
+    "Lovelace resource URL must use the installed integration version"
+)
 
 
 async def main():

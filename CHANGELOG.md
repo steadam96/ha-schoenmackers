@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.5.8b1 – Beta
+
+### Behoben
+
+- Versionsabgleich zwischen Integrationsmanifest und Ressourcen-Cache-Kennung korrigiert. Die Lovelace-Ressource erhält damit wieder die tatsächlich installierte Integrationsversion.
+
+### Tests
+
+- Regressionstest stellt sicher, dass `const.VERSION`, `manifest.json` und die automatisch erzeugte Ressourcen-URL dieselbe Version verwenden.
+
+## 0.5.8b0 – Beta
+
+### Neu
+
+- CSS-Variablen als Styling-Schnittstelle für Müllkalender-Karte, Statuskarte und beide Dashboard-Badges.
+- Optionale card-mod-Unterstützung für Hintergründe, Farben, Rahmen, Abstände, Schriftgrößen und Symbole.
+- Badges verwenden eine eigene, direkt über CSS-Variablen anpassbare Darstellung; card-mod bleibt optional.
+- README um card-mod-Beispiele und die verfügbaren Styling-Variablen ergänzt.
+
+### Tests
+
+- JavaScript-Registrierungs- und Darstellungstests um Prüfungen der Styling-Schnittstellen erweitert.
+- Beta für den Live-Test in Home Assistant vorgesehen.
+
 ## 0.5.7 – 30.12.2026
 
 ### Behoben

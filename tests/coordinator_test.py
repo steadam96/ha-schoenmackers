@@ -98,11 +98,12 @@ async def main():
     c5, net5 = fresh()
     ha_stubs.World.now = datetime(2027, 2, 2, 12, 0, tzinfo=TZ)
     net5.fail = True
-    c5.async_start_scheduling()
     await c5.async_config_entry_first_refresh()
     assert c5.data and c5.from_cache and c5.source == "ICS"
     assert c5.last_refresh_error and "down" in c5.last_refresh_error
-    assert "later" in kinds(), kinds()                    # Wiederholung ist geplant
+    assert "later" not in kinds()                         # Setup-Refresh läuft vor der Zeitplanung
+    c5.async_start_scheduling()
+    assert "later" in kinds(), kinds()                    # Retry wird beim Start nachregistriert
 
     # --- Ohne jeden Cache und Server down: Fehler (HA wiederholt das Setup selbst)
     ha_stubs.Store._db = {}

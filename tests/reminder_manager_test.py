@@ -217,6 +217,16 @@ async def main():
     assert "eve:2027-01-12" not in m2._delivered
     assert len(ha_stubs.World.fired) == 1
 
+    # --- Während des Integrations-Setups kann HA noch not_running sein.
+    # Auch dann muss das Nachholen für den vollständigen Start registriert werden.
+    m, entry = make(opts, state=CoreState.not_running)
+    await m.async_start()
+    assert len(ha_stubs.World.started_cbs) == 1
+    ha_stubs.World.now = at(11, 20, 0)
+    ha_stubs.World.started_cbs[0](m.hass)
+    await entry.tasks[0]
+    assert len(ha_stubs.World.fired) == 1 and ha_stubs.World.fired[0][1]["reminder"] == "eve"
+
     # --- Nachholen nach Neustart: nur beim Start, nur im Zeitfenster
     m, entry = make(opts, state=CoreState.starting)
     await m.async_start()

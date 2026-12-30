@@ -1,4 +1,4 @@
-"Schönmackers integration constants"
+"""Constants for the Schönmackers integration."""
 
 DOMAIN = "schoenmackers"
 PLATFORMS = ["calendar", "sensor", "binary_sensor", "button"]

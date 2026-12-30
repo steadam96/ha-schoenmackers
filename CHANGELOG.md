@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.7b0 – Beta
+## 0.5.7 – 30.12.2026
 
 ### Behoben
 
@@ -11,6 +11,7 @@
 
 - Regressionstest für die tatsächliche Reihenfolge aus initialem Refresh und anschließendem Start der Zeitplanung.
 - Regressionstest für das Nachholen von Erinnerungen bei `CoreState.not_running`.
+- Integrationstests, Hassfest- und HACS-Validierung erfolgreich.
 
 ## 0.5.6 – 29.12.2026
 

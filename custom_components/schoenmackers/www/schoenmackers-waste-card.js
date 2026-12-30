@@ -621,6 +621,7 @@ function schoenmackersAddBadge(host, label, content, icon, color, title) {
       white-space: nowrap;
     }
     .badge-content {
+      min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -803,7 +804,7 @@ class SchoenmackersStatusCard extends HTMLElement {
       ".icon{display:flex;align-items:center;justify-content:center;color:var(--schoenmackers-status-icon-color,var(--secondary-text-color));}",
       ".icon ha-icon{--mdc-icon-size:22px;}",
       ".label{font-size:.76rem;color:var(--schoenmackers-status-secondary-color,var(--secondary-text-color));}",
-      ".value{font-size:.94rem;font-weight:600;color:var(--schoenmackers-status-title-color);margin-top:2px;}",
+      ".value{font-size:.94rem;font-weight:600;color:var(--schoenmackers-status-title-color,var(--primary-text-color));margin-top:2px;}",
       ".detail{font-size:.78rem;color:var(--schoenmackers-status-secondary-color);margin-top:2px;}",
     ].join("\n");
 

@@ -104,4 +104,25 @@ assert.strictEqual(rebuilds, 1, "relevant change rebuilds once");
 
 // Konfiguration wird geprüft
 assert.throws(() => new Card().setConfig({ max_dates: 99 }));
+// Styling API: cards and badges expose CSS custom properties for optional card-mod use.
+const cardCss = card.shadowRoot.children[0].textContent;
+assert(cardCss.includes("--schoenmackers-card-background"), "waste card exposes background variable");
+assert(cardCss.includes("--schoenmackers-item-badge-background"), "waste card exposes waste badge variables");
+
+const StatusCard = defined["schoenmackers-status-card"];
+const statusCard = new StatusCard();
+statusCard.setConfig({});
+statusCard.hass = { states };
+const statusCss = statusCard.shadowRoot.children[0].textContent;
+assert(statusCss.includes("--schoenmackers-status-card-background"), "status card exposes background variable");
+assert(statusCss.includes("--schoenmackers-status-icon-color"), "status card exposes icon color variable");
+
+const RotationBadge = defined["schoenmackers-rotation-badge"];
+const rotationBadge = new RotationBadge();
+rotationBadge.setConfig({ label: "Zuständigkeit" });
+const badgeCss = rotationBadge.shadowRoot.children[0].textContent;
+assert(badgeCss.includes("--schoenmackers-badge-background"), "dashboard badge exposes background variable");
+assert(badgeCss.includes("--schoenmackers-badge-icon-color"), "dashboard badge exposes icon color variable");
+assert.strictEqual(rotationBadge.shadowRoot.children[1].className, "badge", "badge renders its own styleable content");
+
 console.log("OK: card overview/legacy data, filters, memoised rendering");

@@ -197,30 +197,13 @@ class SchoenmackersWasteCard extends HTMLElement {
     style.textContent = `
       :host {
         display: block;
-        --schoenmackers-card-background: var(--ha-card-background, var(--card-background-color));
-        --schoenmackers-card-text-color: var(--primary-text-color);
-        --schoenmackers-card-border-radius: var(--ha-card-border-radius, 12px);
-        --schoenmackers-card-padding: 18px 20px 14px;
-        --schoenmackers-title-color: var(--primary-text-color);
-        --schoenmackers-secondary-text-color: var(--secondary-text-color);
-        --schoenmackers-divider-color: var(--divider-color);
-        --schoenmackers-count-background: var(--secondary-background-color);
-        --schoenmackers-count-text-color: var(--secondary-text-color);
-        --schoenmackers-item-badge-background: color-mix(in srgb, var(--waste-color, #777) 12%, var(--card-background-color, var(--ha-card-background, white)));
-        --schoenmackers-item-badge-text-color: var(--primary-text-color);
-        --schoenmackers-item-badge-radius: 999px;
-        --schoenmackers-item-badge-padding: 5px 9px 5px 7px;
-        --schoenmackers-item-badge-font-size: 0.78rem;
-        --schoenmackers-item-icon-color: var(--waste-color, #777);
-        --schoenmackers-item-icon-size: 17px;
-        --schoenmackers-row-gap: 9px;
       }
       ha-card {
-        padding: var(--schoenmackers-card-padding);
+        padding: var(--schoenmackers-card-padding, 18px 20px 14px);
         overflow: hidden;
-        background: var(--schoenmackers-card-background);
-        color: var(--schoenmackers-card-text-color);
-        border-radius: var(--schoenmackers-card-border-radius);
+        background: var(--schoenmackers-card-background, var(--ha-card-background, var(--card-background-color)));
+        color: var(--schoenmackers-card-text-color, var(--primary-text-color));
+        border-radius: var(--schoenmackers-card-border-radius, var(--ha-card-border-radius, 12px));
       }
       .heading {
         display: flex;
@@ -230,33 +213,33 @@ class SchoenmackersWasteCard extends HTMLElement {
         margin-bottom: 15px;
       }
       .title {
-        color: var(--schoenmackers-title-color);
+        color: var(--schoenmackers-title-color, var(--primary-text-color));
         font-size: 1.12rem;
         font-weight: 600;
         line-height: 1.35;
       }
       .subtitle {
-        color: var(--schoenmackers-secondary-text-color);
+        color: var(--schoenmackers-secondary-text-color, var(--secondary-text-color));
         font-size: 0.82rem;
         margin-top: 3px;
       }
       .count {
         flex: 0 0 auto;
-        color: var(--schoenmackers-count-text-color);
-        background: var(--schoenmackers-count-background);
+        color: var(--schoenmackers-count-text-color, var(--secondary-text-color));
+        background: var(--schoenmackers-count-background, var(--secondary-background-color));
         border-radius: 999px;
         padding: 5px 9px;
         font-size: 0.75rem;
         white-space: nowrap;
       }
-      .date-list { display: grid; gap: var(--schoenmackers-row-gap); }
+      .date-list { display: grid; gap: var(--schoenmackers-row-gap, 9px); }
       .date-row {
         display: grid;
         grid-template-columns: minmax(88px, 112px) minmax(0, 1fr);
         align-items: center;
         gap: 10px;
         padding: 9px 0;
-        border-top: 1px solid var(--schoenmackers-divider-color);
+        border-top: 1px solid var(--schoenmackers-divider-color, var(--divider-color));
       }
       .date-info { min-width: 0; }
       .relative {
@@ -285,16 +268,16 @@ class SchoenmackersWasteCard extends HTMLElement {
         align-items: center;
         gap: 6px;
         max-width: 100%;
-        border-radius: var(--schoenmackers-item-badge-radius);
-        padding: var(--schoenmackers-item-badge-padding);
-        background: var(--schoenmackers-item-badge-background);
-        color: var(--schoenmackers-item-badge-text-color);
-        font-size: var(--schoenmackers-item-badge-font-size);
+        border-radius: var(--schoenmackers-item-badge-radius, 999px);
+        padding: var(--schoenmackers-item-badge-padding, 5px 9px 5px 7px);
+        background: var(--schoenmackers-item-badge-background, color-mix(in srgb, var(--waste-color, #777) 12%, var(--card-background-color, var(--ha-card-background, white))));
+        color: var(--schoenmackers-item-badge-text-color, var(--primary-text-color));
+        font-size: var(--schoenmackers-item-badge-font-size, 0.78rem);
         line-height: 1.2;
       }
       .badge ha-icon {
-        --mdc-icon-size: var(--schoenmackers-item-icon-size);
-        color: var(--schoenmackers-item-icon-color);
+        --mdc-icon-size: var(--schoenmackers-item-icon-size, 17px);
+        color: var(--schoenmackers-item-icon-color, var(--waste-color, #777));
         flex: 0 0 auto;
       }
       .badge-label {
@@ -619,31 +602,22 @@ function schoenmackersAddBadge(host, label, content, icon, color, title) {
     :host {
       display: inline-flex;
       max-width: 100%;
-      --schoenmackers-badge-background: color-mix(in srgb, var(--schoenmackers-badge-color, var(--schoenmackers-badge-default-color, var(--secondary-text-color))) 14%, var(--card-background-color, var(--ha-card-background, white)));
-      --schoenmackers-badge-text-color: var(--primary-text-color);
-      --schoenmackers-badge-icon-color: var(--schoenmackers-badge-color, var(--schoenmackers-badge-default-color, var(--secondary-text-color)));
-      --schoenmackers-badge-border-radius: 999px;
-      --schoenmackers-badge-padding: 5px 10px;
-      --schoenmackers-badge-font-size: 0.8rem;
-      --schoenmackers-badge-icon-size: 18px;
-      --schoenmackers-badge-gap: 6px;
-      --schoenmackers-badge-label-color: var(--secondary-text-color);
     }
     .badge {
       display: inline-flex;
       align-items: center;
-      gap: var(--schoenmackers-badge-gap);
+      gap: var(--schoenmackers-badge-gap, 6px);
       max-width: 100%;
       box-sizing: border-box;
-      border-radius: var(--schoenmackers-badge-border-radius);
-      padding: var(--schoenmackers-badge-padding);
-      background: var(--schoenmackers-badge-background);
-      color: var(--schoenmackers-badge-text-color);
-      font-size: var(--schoenmackers-badge-font-size);
+      border-radius: var(--schoenmackers-badge-border-radius, 999px);
+      padding: var(--schoenmackers-badge-padding, 5px 10px);
+      background: var(--schoenmackers-badge-background, color-mix(in srgb, var(--schoenmackers-badge-color, var(--schoenmackers-badge-default-color, var(--secondary-text-color))) 14%, var(--card-background-color, var(--ha-card-background, white))));
+      color: var(--schoenmackers-badge-text-color, var(--primary-text-color));
+      font-size: var(--schoenmackers-badge-font-size, 0.8rem);
       line-height: 1.25;
     }
     .badge-label {
-      color: var(--schoenmackers-badge-label-color);
+      color: var(--schoenmackers-badge-label-color, var(--secondary-text-color));
       white-space: nowrap;
     }
     .badge-content {
@@ -652,8 +626,8 @@ function schoenmackersAddBadge(host, label, content, icon, color, title) {
       white-space: nowrap;
     }
     ha-icon {
-      color: var(--schoenmackers-badge-icon-color);
-      --mdc-icon-size: var(--schoenmackers-badge-icon-size);
+      color: var(--schoenmackers-badge-icon-color, var(--schoenmackers-badge-color, var(--schoenmackers-badge-default-color, var(--secondary-text-color))));
+      --mdc-icon-size: var(--schoenmackers-badge-icon-size, 18px);
       flex: 0 0 auto;
     }
   `;
@@ -821,14 +795,14 @@ class SchoenmackersStatusCard extends HTMLElement {
     if (!this.shadowRoot || !this._hass || !this._config) return;
     const style = document.createElement("style");
     style.textContent = [
-      ":host{display:block;--schoenmackers-status-card-background:var(--ha-card-background,var(--card-background-color));--schoenmackers-status-card-text-color:var(--primary-text-color);--schoenmackers-status-card-radius:var(--ha-card-border-radius,12px);--schoenmackers-status-card-padding:14px 16px;--schoenmackers-status-title-color:var(--primary-text-color);--schoenmackers-status-secondary-color:var(--secondary-text-color);--schoenmackers-status-icon-color:var(--secondary-text-color);--schoenmackers-status-row-gap:12px;}",
-      "ha-card{padding:var(--schoenmackers-status-card-padding);background:var(--schoenmackers-status-card-background);color:var(--schoenmackers-status-card-text-color);border-radius:var(--schoenmackers-status-card-radius);}",
-      ".title{font-weight:600;font-size:1rem;margin-bottom:12px;color:var(--schoenmackers-status-title-color);}",
-      ".rows{display:grid;gap:var(--schoenmackers-status-row-gap);}",
+      ":host{display:block;}",
+      "ha-card{padding:var(--schoenmackers-status-card-padding,14px 16px);background:var(--schoenmackers-status-card-background,var(--ha-card-background,var(--card-background-color)));color:var(--schoenmackers-status-card-text-color,var(--primary-text-color));border-radius:var(--schoenmackers-status-card-radius,var(--ha-card-border-radius,12px));}",
+      ".title{font-weight:600;font-size:1rem;margin-bottom:12px;color:var(--schoenmackers-status-title-color,var(--primary-text-color));}",
+      ".rows{display:grid;gap:var(--schoenmackers-status-row-gap,12px);}",
       ".row{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:center;}",
-      ".icon{display:flex;align-items:center;justify-content:center;color:var(--schoenmackers-status-icon-color);}",
+      ".icon{display:flex;align-items:center;justify-content:center;color:var(--schoenmackers-status-icon-color,var(--secondary-text-color));}",
       ".icon ha-icon{--mdc-icon-size:22px;}",
-      ".label{font-size:.76rem;color:var(--schoenmackers-status-secondary-color);}",
+      ".label{font-size:.76rem;color:var(--schoenmackers-status-secondary-color,var(--secondary-text-color));}",
       ".value{font-size:.94rem;font-weight:600;color:var(--schoenmackers-status-title-color);margin-top:2px;}",
       ".detail{font-size:.78rem;color:var(--schoenmackers-status-secondary-color);margin-top:2px;}",
     ].join("\n");

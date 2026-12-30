@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.8b1 – Beta
+
+### Behoben
+
+- Versionsabgleich zwischen Integrationsmanifest und Ressourcen-Cache-Kennung korrigiert. Die Lovelace-Ressource erhält damit wieder die tatsächlich installierte Integrationsversion.
+
+### Tests
+
+- Regressionstest stellt sicher, dass `const.VERSION`, `manifest.json` und die automatisch erzeugte Ressourcen-URL dieselbe Version verwenden.
+
 ## 0.5.8b0 – Beta
 
 ### Neu

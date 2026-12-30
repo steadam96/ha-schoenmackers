@@ -6,7 +6,7 @@ const path = require("path");
 class El {
   constructor(tag) { this.tag = tag; this.children = []; this.style = { setProperty() {} }; this.attrs = {}; this.className = ""; this.textContent = ""; }
   append(...c) { this.children.push(...c); }
-  replaceChildren() { this.children = []; }
+  replaceChildren(...children) { this.children = children; }
   setAttribute(k, v) { this.attrs[k] = v; }
 }
 global.HTMLElement = class { attachShadow() { this.shadowRoot = new El("shadow"); return this.shadowRoot; } };

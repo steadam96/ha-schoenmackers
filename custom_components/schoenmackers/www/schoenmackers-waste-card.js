@@ -244,13 +244,13 @@ class SchoenmackersWasteCard extends HTMLElement {
       .date-info { min-width: 0; }
       .relative {
         display: block;
-        color: var(--schoenmackers-title-color);
+        color: var(--schoenmackers-title-color, var(--primary-text-color));
         font-size: 0.88rem;
         font-weight: 600;
       }
       .calendar-date {
         display: block;
-        color: var(--schoenmackers-secondary-text-color);
+        color: var(--schoenmackers-secondary-text-color, var(--secondary-text-color));
         font-size: 0.74rem;
         margin-top: 2px;
         text-transform: capitalize;
@@ -286,13 +286,13 @@ class SchoenmackersWasteCard extends HTMLElement {
         white-space: nowrap;
       }
       .empty {
-        color: var(--schoenmackers-secondary-text-color);
+        color: var(--schoenmackers-secondary-text-color, var(--secondary-text-color));
         font-size: 0.9rem;
         padding: 12px 0 5px;
       }
       .more {
-        border-top: 1px solid var(--schoenmackers-divider-color);
-        color: var(--schoenmackers-secondary-text-color);
+        border-top: 1px solid var(--schoenmackers-divider-color, var(--divider-color));
+        color: var(--schoenmackers-secondary-text-color, var(--secondary-text-color));
         font-size: 0.78rem;
         padding-top: 10px;
         margin-top: 8px;
@@ -302,7 +302,7 @@ class SchoenmackersWasteCard extends HTMLElement {
         .date-row { grid-template-columns: 82px minmax(0, 1fr); gap: 7px; }
         .badge { font-size: var(--schoenmackers-item-badge-font-size-mobile, 0.74rem); padding: var(--schoenmackers-item-badge-padding-mobile, 5px 7px); }
       }
-    `
+    `;
     this.shadowRoot.append(style);
   }
 
@@ -805,7 +805,7 @@ class SchoenmackersStatusCard extends HTMLElement {
       ".icon ha-icon{--mdc-icon-size:22px;}",
       ".label{font-size:.76rem;color:var(--schoenmackers-status-secondary-color,var(--secondary-text-color));}",
       ".value{font-size:.94rem;font-weight:600;color:var(--schoenmackers-status-title-color,var(--primary-text-color));margin-top:2px;}",
-      ".detail{font-size:.78rem;color:var(--schoenmackers-status-secondary-color);margin-top:2px;}",
+      ".detail{font-size:.78rem;color:var(--schoenmackers-status-secondary-color,var(--secondary-text-color));margin-top:2px;}",
     ].join("\n");
 
     const card = document.createElement("ha-card");

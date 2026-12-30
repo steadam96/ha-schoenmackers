@@ -2,7 +2,7 @@
 
 DOMAIN = "schoenmackers"
 PLATFORMS = ["calendar", "sensor", "binary_sensor", "button"]
-VERSION = "0.5.8b0"
+VERSION = "0.5.8b1"
 
 CONF_MUNICIPALITY = "municipality"
 CONF_ICS_URL = "ics_url"
